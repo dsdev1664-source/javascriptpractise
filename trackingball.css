@@ -10,6 +10,19 @@ body {
 
 }
 
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+
+
 .rain-boy {
 position: absolute;
 left: -60px;
@@ -23,6 +36,11 @@ height: 100%;
 width: 100%;
     
 }
+
+.rain-boy img {
+    animation: fadeIn 0.5s ease-in;
+}
+
 
 .exit-button {
 
@@ -282,6 +300,7 @@ width: 100%;
     align-items: center;
     
 }
+
 
 
 

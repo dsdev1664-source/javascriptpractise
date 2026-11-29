@@ -8,6 +8,42 @@ body {
 
 }
 
+.star_boy4 {
+position: absolute;
+left: 50px;
+bottom: 50px;
+height: 200px;
+width: 200px;
+}
+
+.star_boy4 img{
+height: 100%;
+width: 100%;
+    
+}
+
+.star_boy4 {
+    animation: fadeIn 0.5s ease-in;
+}
+
+
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+
+
+
+
+
+
 #scene-nav {
     display: flex;
     justify-content: center;
