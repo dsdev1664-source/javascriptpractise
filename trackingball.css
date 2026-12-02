@@ -25,10 +25,10 @@ body {
 
 .rain-boy {
 position: absolute;
-left: -30px;
-bottom: -25px;
-height: 350px;
-width: 350px;
+left: 20px;
+bottom: 0px;
+height: 280px;
+width: 280px;
 }
 
 .rain-boy img{
