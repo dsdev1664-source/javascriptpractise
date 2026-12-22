@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Word Snake – Voice Controlled</title>
+<style>
+  body {
+    background: #111;
+    color: white;
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas {
+    background: black;
+    margin-top: 10px;
+  }
+  #heardText {
+    margin-top: 8px;
+    min-height: 20px;
+    color: #ccc;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎤 Word Snake</h1>
+<p>Press <b>SPACE</b> to start / restart</p>
+<p id="heardText">Heard:</p>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+
+<script>
+// ================= SETUP =================
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const box = 20;
+
+let snake, direction, food, score;
+let gameStarted = false;
+let gameOverFlag = false;
+
+let moveDelay = 180;
+let lastMoveTime = 0;
+
+const heardText = document.getElementById("heardText");
+let recognition = null;
+
+// ============== WORD LIST (sample – replace with full 100) ==============
+const wordList = [
+  "up","down","left","right",
+  "go","stop","run","walk",
+  "big","small","fast","slow",
+  "hot","cold","open","close"
+];
+
+let wordIndex = 0;
+let wordDir = {};
+
+// ============== SPACEBAR START / RESTART ==============
+document.addEventListener("keydown", e => {
+  if (e.code === "Space"){
+    e.preventDefault();
+
+    if (!gameStarted){
+      gameStarted = true;
+      resetGame();
+      startVoice();
+    } else if (gameOverFlag){
+      resetGame();
+    }
+  }
+});
+
+// ============== VOICE CONTROL ==============
+function startVoice(){
+  const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechAPI){
+    heardText.textContent = "Voice not supported";
+    return;
+  }
+
+  recognition = new SpeechAPI();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = "en-US";
+
+  recognition.onresult = e => {
+    if (!gameStarted || gameOverFlag) return;
+
+    const text = e.results[e.results.length - 1][0].transcript.toLowerCase();
+    heardText.textContent = "Heard: " + text;
+
+    if (text.includes("restart")) resetGame();
+
+    for (const dir in wordDir){
+      const word = wordDir[dir];
+      if (word && text.includes(word)){
+        if (direction !== opposite(dir)){
+          direction = dir;
+          wordDir[dir] = wordList[wordIndex++] || "";
+        }
+        break;
+      }
+    }
+  };
+
+  recognition.start();
+}
+
+// ============== ARROW KEYS ==============
+document.addEventListener("keydown", e => {
+  if (!gameStarted || gameOverFlag) return;
+
+  if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+  if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+  if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+  if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+});
+
+// ============== GAME FUNCTIONS ==============
+function resetGame(){
+  snake = [{ x: 9 * box, y: 10 * box }];
+  direction = "RIGHT";
+  score = 0;
+  food = spawnFood();
+  gameOverFlag = false;
+  lastMoveTime = 0;
+
+  wordIndex = 0;
+  wordDir = {
+    UP: wordList[wordIndex++] || "",
+    DOWN: wordList[wordIndex++] || "",
+    LEFT: wordList[wordIndex++] || "",
+    RIGHT: wordList[wordIndex++] || ""
+  };
+
+  heardText.textContent = "Heard:";
+}
+
+function spawnFood(){
+  return {
+    x: Math.floor(Math.random() * (canvas.width / box)) * box,
+    y: Math.floor(Math.random() * (canvas.height / box)) * box
+  };
+}
+
+function opposite(dir){
+  return {UP:"DOWN",DOWN:"UP",LEFT:"RIGHT",RIGHT:"LEFT"}[dir];
+}
+
+function isNextToFood(x, y){
+  return Math.abs(x - food.x) <= box && Math.abs(y - food.y) <= box;
+}
+
+function updateSnake(){
+  let head = { ...snake[0] };
+
+  if (direction === "LEFT") head.x -= box;
+  if (direction === "RIGHT") head.x += box;
+  if (direction === "UP") head.y -= box;
+  if (direction === "DOWN") head.y += box;
+
+  if (head.x < 0) head.x = canvas.width - box;
+  if (head.x >= canvas.width) head.x = 0;
+  if (head.y < 0) head.y = canvas.height - box;
+  if (head.y >= canvas.height) head.y = 0;
+
+  if (snake.some(s => s.x === head.x && s.y === head.y)){
+    gameOverFlag = true;
+    return;
+  }
+
+  if (isNextToFood(head.x, head.y)){
+    score++;
+    food = spawnFood();
+  } else {
+    snake.pop();
+  }
+
+  snake.unshift(head);
+}
+
+function draw(){
+  ctx.fillStyle = "black";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  if (!gameStarted){
+    ctx.fillStyle = "white";
+    ctx.font = "24px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("PRESS SPACE TO START",200,200);
+    return;
+  }
+
+  if (gameOverFlag){
+    ctx.fillStyle = "red";
+    ctx.font = "28px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("GAME OVER",200,190);
+    ctx.font = "16px Arial";
+    ctx.fillText("Press SPACE to restart",200,220);
+    return;
+  }
+
+  snake.forEach((s,i)=>{
+    ctx.fillStyle = i===0 ? "lime" : "green";
+    ctx.fillRect(s.x,s.y,box,box);
+  });
+
+  ctx.fillStyle = "red";
+  ctx.fillRect(food.x,food.y,box,box);
+
+  ctx.fillStyle = "white";
+  ctx.font = "14px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText("Score: "+score,10,20);
+
+  ctx.textAlign = "center";
+  ctx.fillText("UP: "+wordDir.UP,200,15);
+  ctx.fillText("DOWN: "+wordDir.DOWN,200,395);
+  ctx.fillText("LEFT: "+wordDir.LEFT,40,210);
+  ctx.fillText("RIGHT: "+wordDir.RIGHT,360,210);
+}
+
+// ============== GAME LOOP ==============
+function gameLoop(timestamp){
+  if (gameStarted && !gameOverFlag){
+    if (!lastMoveTime) lastMoveTime = timestamp;
+    if (timestamp - lastMoveTime > moveDelay){
+      updateSnake();
+      lastMoveTime = timestamp;
+    }
+  }
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

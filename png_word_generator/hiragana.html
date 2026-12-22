@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Hiragana Voice-Controlled Snake</title>
+<style>
+  body {
+    background: #111;
+    color: white;
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas {
+    background: #000;
+    display: block;
+    margin-top: 20px;
+    border: 2px solid white;
+  }
+  #controls {
+    margin-top: 10px;
+  }
+  button {
+    margin: 0 5px;
+    padding: 5px 10px;
+    font-size: 16px;
+  }
+  #hiraganaDisplay {
+    margin-top: 10px;
+    font-size: 48px;
+    display: flex;
+    align-items: center;
+    gap: 30px;
+  }
+  #current {
+    color: #00ffea;
+  }
+  #next {
+    color: #ffffff;
+    opacity: 0.5;
+    transition: 0.3s;
+  }
+  #next.glow {
+    opacity: 1;
+    text-shadow: 0 0 20px yellow;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎤 Hiragana Snake</h1>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+<div id="hiraganaDisplay">
+  <div id="current">あ</div>
+  <div id="next">い</div>
+</div>
+<div id="controls">
+  <button onclick="startGame()">Start</button>
+  <button onclick="pauseGame()">Pause</button>
+  <button onclick="resumeGame()">Resume</button>
+  <button onclick="restartGame()">Restart</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const box = 20;
+let snake = [];
+let direction = null;
+let food = {};
+let score = 0;
+let gameInterval = null;
+let cycleFoodCount = 0;
+
+// Hiragana setup
+const hiraganaList = ["あ", "い", "う", "え", "お"];
+let currentHira = "あ";
+let nextHira = "い";
+let hiraganaMap = {};
+const currentDisplay = document.getElementById("current");
+const nextDisplay = document.getElementById("next");
+
+function randomPosition() {
+  const x = Math.floor(Math.random() * (canvas.width / box)) * box;
+  const y = Math.floor(Math.random() * (canvas.height / box)) * box;
+  return {x, y};
+}
+
+function spawnFood() {
+  food = randomPosition();
+}
+
+function initSnake() {
+  snake = [{x: 8*box, y: 8*box}];
+  direction = null;
+  score = 0;
+  cycleFoodCount = 0;
+  updateHiraganaCycle();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Draw snake
+  ctx.fillStyle = "lime";
+  for(let i=0;i<snake.length;i++){
+    ctx.fillRect(snake[i].x, snake[i].y, box, box);
+  }
+  // Draw food
+  ctx.fillStyle = "red";
+  ctx.fillRect(food.x, food.y, box, box);
+}
+
+function moveSnake() {
+  if(!direction) return;
+  const head = {...snake[0]};
+  if(direction==="Up") head.y -= box;
+  if(direction==="Down") head.y += box;
+  if(direction==="Left") head.x -= box;
+  if(direction==="Right") head.x += box;
+
+  // Check collisions
+  if(head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height ||
+     snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+    clearInterval(gameInterval);
+    alert("Game Over! Score: " + score);
+    return;
+  }
+
+  snake.unshift(head);
+
+  if(head.x === food.x && head.y === food.y){
+    score++;
+    cycleFoodCount++;
+    spawnFood();
+    if(cycleFoodCount>=4){
+      cycleFoodCount=0;
+      updateHiraganaCycle();
+    }
+  } else {
+    snake.pop();
+  }
+
+  draw();
+  updateDisplayGlow();
+}
+
+// Update display glow for next hiragana
+function updateDisplayGlow() {
+  if(cycleFoodCount===3){
+    nextDisplay.classList.add("glow");
+  } else {
+    nextDisplay.classList.remove("glow");
+  }
+}
+
+// Update hiragana cycle and randomize mapping
+function updateHiraganaCycle(){
+  // Pick 4 unique hiragana for this cycle
+  const shuffled = hiraganaList.sort(() => 0.5 - Math.random());
+  hiraganaMap = {
+    "Up": shuffled[0],
+    "Right": shuffled[1],
+    "Down": shuffled[2],
+    "Left": shuffled[3]
+  };
+  currentHira = shuffled[0]; // First one as current
+  nextHira = shuffled[1];    // Show next as preview
+  currentDisplay.textContent = currentHira;
+  nextDisplay.textContent = nextHira;
+}
+
+// Voice Recognition
+let recognizing = false;
+const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+recognition.lang = "ja-JP";
+recognition.continuous = true;
+recognition.interimResults = false;
+
+recognition.onresult = (event) => {
+  const transcript = event.results[event.results.length-1][0].transcript.trim();
+  console.log("Heard:", transcript);
+  for(let dir in hiraganaMap){
+    if(transcript === hiraganaMap[dir]){
+      direction = dir;
+      currentHira = hiraganaMap[dir];
+      currentDisplay.textContent = currentHira;
+      break;
+    }
+  }
+};
+
+recognition.onend = () => {
+  if(recognizing) recognition.start();
+};
+
+// Game Controls
+function startGame() {
+  initSnake();
+  spawnFood();
+  if(gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(moveSnake, 150);
+  recognizing = true;
+  recognition.start();
+}
+
+function pauseGame() {
+  clearInterval(gameInterval);
+  recognizing = false;
+  recognition.stop();
+}
+
+function resumeGame() {
+  gameInterval = setInterval(moveSnake, 150);
+  recognizing = true;
+  recognition.start();
+}
+
+function restartGame() {
+  clearInterval(gameInterval);
+  recognizing = false;
+  recognition.stop();
+  startGame();
+}
+</script>
+</body>
+</html>

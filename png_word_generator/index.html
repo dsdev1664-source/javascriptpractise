@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Word to Simple PNG Image</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    input, button {
+      font-size: 16px;
+      padding: 8px;
+    }
+    #result img {
+      margin-top: 20px;
+      width: 150px;
+      height: 150px;
+      border: 1px solid #ccc;
+      background: white;
+    }
+  </style>
+</head>
+<body>
+  <h2>Type a word (cat, dog, sun, fish) to see a simple image</h2>
+  <input id="wordInput" placeholder="Type a word" />
+  <button onclick="showImage()">Show Image</button>
+
+  <div id="result"></div>
+
+  <script>
+    // Predefined base64 PNG images for some words
+    const images = {
+      cat: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAYAAABy6+R8AAAACXBIWXMAAA7EAAAOxAGVKw4bAAABrklEQVR4nO3cQU7DMBDFUY32h/3xdyJ7AK+vHdJKDJjIy7ljNoXH2bWZ1+8t16Xaz2HA7ASZPHTQfD8wRJ8Xn9ZxPA0Iw7n4RwBx8S3viXvssJngIQJ39PwiYdK8Dy9nwwLPhtAVz4Pu7n2bw2Cgwcf8vR6epWx3HLMsNJgC/cwA1lk+/w+clwNPg+T2qB9BcP8HGBvFg8g3o0vDY+9+pYD1IcD9BX8BhpZ+k9Bo5ANBLMdQfHQLfJY/p9ApOEz2CzLj/gvldAfIHBeWPA9BV/cq2Bcd1GVJcA1pLnA9BTxSXDdb3vAYkA3h+IPRdWDz9BZqzP4MPDEkJqXg5Qayf8JgT1uDGLahvQc38Q3/Goa0AAp+vWqT2OKOa1rm92YbqMkqGv7Rgcu6NqTYBh8uYP5vGY4N41R2xa+TQfDkDAiT6IQ1HwDUnNf/z8LvT+OapqGYFWDv52DEAf6CHvN+H/g8fofJ+5Z9kyAFeE9t/J4QAAAABJRU5ErkJggg==",
+      dog: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAYAAABy6+R8AAAACXBIWXMAAA7EAAAOxAGVKw4bAAABqklEQVR4nO3dS27DMAwFUI77A++dsiDJzYccTDPxRY2Sv/kjNr1mWbfTnV3f3yWDAWHi9LxOHQ59wObifvvyrFY7BsQx6JQUHHyftPNv8djw1BeBEQv38vRcL6CwG87Ay9Xz+vF0uQAL6B1AiAc94Pg7qx/Yl8AwKd53APo5w9QqwBzfwW9zgrWGB/Nq7BuEBwNZHwN8DB3G9jwmgHfWHE04A7vB/MBwF2bji0cQC/4LguFPg8mvwcwHcMcCzW+PQAsK4EA2b7PC7XwPY+zAYh1OYDkHs28PpPACYAFzDs8Di6MxnICOkAA+zOLmD5DhJ5UhnPkABvHFbg9v0bBrwMAd1rYfCboJsA4vFwDwFlcQZCw9rD8nAOwkHQoBwFqwVw7I+2l8DwHYdIdD5PL9/N3N6b2qlXB7cIqkR2A8tfgc5gIw3MztT95VPgCMEbDG8PVAFA9T8Prq8AaC7w+S/W1XrmCwDB5t12r8Z/wN5vtwoF7wLO3wDAcJmCwAAAABJRU5ErkJggg==",
+      sun: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAYAAABy6+R8AAAACXBIWXMAAAsTAAALEwEAmpwYAAABbUlEQVR4nO3dMW6DMBBF4b9yrMv5oPMMgGZxB16M0mGmE7R6Kk6qqtQvsTkkUR9bna/5g+Aco8JH6XBEUD+24Dh7W6Dw0kDl+v+yoAFEDQHIFjDRcwV8bzgD9qIQ+hY1gD6CUfihmwzYAHoAAi5QOvwt3/wDNjIyAhwELrHMXoAvH2Qv6l96rYI9A6PRQ9/BdF1eb5sx7b9iDwA6dwMfIQDjYAFA7MZj4GBS0AO7wI+wKuAawVqwVqwA5wB8jXok1iM4EVcg+gU3l2Aa0z57m6B7JjgPyNw4KPAPu79yEZAdwArAM6Mdi8j8Bq/TIgYz4APLYkR55Io7Pq71XgeAs9ABoAh+cGkGgBfdo10FCBkPa0IfA7gPlZwK8NjAcy8bjo9VgMvJv7ckw3+Q+JX+7tW/Y2MOlryQnJkJpBwAAAABJRU5ErkJggg==",
+      fish: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWCAYAAABy6+R8AAAACXBIWXMAAA7EAAAOxAGVKw4bAAABqklEQVR4nO3cUQqDMBDFUY6eC/9ZwPRM5Y6lItq07MmVSi4e0Tv3dsztklQ1Lx9f7rw/QEETTQ/4RYBC6f2wU9X9yCu3R+o3yCZ4EHH53fqMD8HgA7A5wvbx9CiJf1YDg+lwDxhD3KwL+D1q6bQ7A6bgDwTA/5PQyXx8FwLhK/I/eAS6HtFgNwfYJbBtgA9+5TX6hg/2nA/68P2QF98T2+BXXvB6Bl4T8Py+j1n3HAcgBvO8Ow0Y2+Bz7CyDH44e7HOQfw+cPhPAs4EM9f9E/fv7cC3/A1YO+j0WwlndAZ6L5kwk+I4J+Tb3JsM/pMEJ/6MWoD6UQx6iqB7/Ct2n2ykXy/H6Aq9uQjpLgk6b9PCN8egDY1+hO4O0V5Lf4bq9L5gHXgQoYgAAAABJRU5ErkJggg=="
+    };
+
+    function showImage() {
+      const word = document.getElementById('wordInput').value.trim().toLowerCase();
+      const imgData = images[word];
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = '';
+
+      if (!imgData) {
+        resultDiv.textContent = 'No image available for "' + word + '". Try cat, dog, sun, fish.';
+        return;
+      }
+
+      const img = document.createElement('img');
+      img.src = imgData;
+      img.alt = word;
+      resultDiv.appendChild(img);
+    }
+  </script>
+</body>
+</html>
+

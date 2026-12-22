@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Get to the Treehouse Game</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; background: #f0f8ff; }
+  .item-btn, .option-btn { margin: 5px; padding: 10px 15px; cursor: pointer; }
+  .item-btn { background: #8bc34a; color: white; border: none; }
+  .option-btn { background: #03a9f4; color: white; border: none; }
+  .selected { border: 3px solid #ff5722; }
+  #log { margin-top: 20px; white-space: pre-line; font-family: monospace; }
+</style>
+</head>
+<body>
+
+<h2>Get to the Treehouse - Stage <span id="stage-num">1</span></h2>
+
+<div>
+  <h3>Choose an item:</h3>
+  <div id="items-container"></div>
+</div>
+
+<div>
+  <h3>Choose an option:</h3>
+  <div id="options-container"></div>
+</div>
+
+<button id="roll-btn" disabled>Roll d20 to Try</button>
+
+<div id="log"></div>
+
+<script>
+  const stages = 3;  // number of stages (change as needed)
+  let currentStage = 1;
+
+  // Sample items - use your actual items here
+  const items = ['Costume Set', 'Rabbit Toy', 'Pineapple', 'Rope', 'Flashlight', '(suit of)armour'];
+
+  // Sample options for each stage (4 options each)
+  const options = [
+    ['Option 1: go out the window', 'Option 2: go out the front door', 'Option 3: Build a ladder', 'Option 4: Call for help'],
+    ['Option 1: Use a rope swing', 'Option 2: Find a hidden door', 'Option 3: Use the flashlight', 'Option 4: Set a trap'],
+    ['Option 1: Sneak quietly', 'Option 2: Throw a rock', 'Option 3: Use the pineapple', 'Option 4: Wait patiently']
+  ];
+
+  // Sample probability chart: rows = stages, columns = items
+  // Values = target roll to succeed
+  const probabilityChart = [
+    [10, 15, 12, 8, 14],  // Stage 1
+    [13, 10, 14, 16, 9],  // Stage 2
+    [12, 14, 11, 15, 10]  // Stage 3
+  ];
+
+  let selectedItemIndex = null;
+  let selectedOptionIndex = null;
+
+  const itemsContainer = document.getElementById('items-container');
+  const optionsContainer = document.getElementById('options-container');
+  const rollBtn = document.getElementById('roll-btn');
+  const log = document.getElementById('log');
+  const stageNumSpan = document.getElementById('stage-num');
+
+  // Show items buttons
+  function renderItems() {
+    itemsContainer.innerHTML = '';
+    items.forEach((item, i) => {
+      const btn = document.createElement('button');
+      btn.textContent = item;
+      btn.className = 'item-btn';
+      if (i === selectedItemIndex) btn.classList.add('selected');
+      btn.onclick = () => {
+        selectedItemIndex = i;
+        renderItems();
+        checkEnableRoll();
+      };
+      itemsContainer.appendChild(btn);
+    });
+  }
+
+  // Show options buttons for current stage
+  function renderOptions() {
+    optionsContainer.innerHTML = '';
+    options[currentStage - 1].forEach((option, i) => {
+      const btn = document.createElement('button');
+      btn.textContent = option;
+      btn.className = 'option-btn';
+      if (i === selectedOptionIndex) btn.classList.add('selected');
+      btn.onclick = () => {
+        selectedOptionIndex = i;
+        renderOptions();
+        checkEnableRoll();
+      };
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  // Enable roll button only if item & option chosen
+  function checkEnableRoll() {
+    rollBtn.disabled = !(selectedItemIndex !== null && selectedOptionIndex !== null);
+  }
+
+  // Roll d20 and check success
+  rollBtn.onclick = () => {
+    const target = probabilityChart[currentStage - 1][selectedItemIndex];
+    const roll = Math.floor(Math.random() * 20) + 1;
+    const success = roll >= target;
+
+    log.textContent += `Stage ${currentStage}: You chose item "${items[selectedItemIndex]}" and option "${options[currentStage - 1][selectedOptionIndex]}".\n`;
+    log.textContent += `You rolled a ${roll} (need ≥ ${target}) → ${success ? 'SUCCESS!' : 'FAILURE!'}\n\n`;
+
+    if (success) {
+      currentStage++;
+      if (currentStage > stages) {
+        log.textContent += "🎉 Congratulations! You reached the treehouse!\n";
+        rollBtn.disabled = true;
+      } else {
+        stageNumSpan.textContent = currentStage;
+        selectedItemIndex = null;
+        selectedOptionIndex = null;
+        renderItems();
+        renderOptions();
+        checkEnableRoll();
+      }
+    } else {
+      log.textContent += "Try again with different choices.\n\n";
+    }
+  };
+
+  // Initial render
+  renderItems();
+  renderOptions();
+</script>
+
+</body>
+</html>

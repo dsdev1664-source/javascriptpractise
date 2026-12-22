@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>💣 Voice Fuse Bomb</title>
+  <style>
+    :root {
+      --bg: #0f1220;
+      --panel: #14182b;
+      --text: #e8eaf6;
+      --accent: #7c9cff;
+      --good: #35d07f;
+      --warn: #ffc857;
+      --bad: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      background: radial-gradient(1000px 600px at 70% -10%, #1a1f3b 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+    }
+    .wrap {
+      width: min(900px, 94vw);
+      display: grid;
+      gap: 18px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-weight: 800; letter-spacing: 0.2px; }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      color: #0b1020;
+      background: var(--accent);
+      cursor: pointer;
+      transition: transform .06s ease, filter .2s ease;
+    }
+    button:active { transform: translateY(1px) scale(0.99); }
+    button[disabled] { filter: grayscale(0.6) opacity(0.6); cursor: not-allowed; }
+    .hint { opacity: 0.8; font-size: 0.95rem; }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 18px;
+    }
+    .bomb {
+      display: grid;
+      place-items: center;
+      font-size: clamp(72px, 10vw, 140px);
+      filter: drop-shadow(0 10px 25px rgba(0,0,0,0.5));
+      transition: transform .15s ease;
+    }
+    .bomb.shake { animation: shake .35s linear infinite; }
+    @keyframes shake {
+      0%, 100% { transform: translate(0,0) rotate(0deg); }
+      25% { transform: translate(2px,-1px) rotate(-1.2deg); }
+      50% { transform: translate(-2px,1px) rotate(1.2deg); }
+      75% { transform: translate(2px,2px) rotate(-0.8deg); }
+    }
+
+    .fuseBox {
+      width: 100%;
+      height: 28px;
+      background: #0b0f1f;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+    }
+    .fuse {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--good), var(--warn), var(--bad));
+      transform-origin: left center;
+      transition: width .12s linear;
+    }
+    .tick {
+      height: 100%;
+      width: 8px;
+      background: rgba(255,255,255,0.09);
+      position: absolute;
+      top: 0; bottom: 0;
+    }
+    .ticks { position: absolute; inset: 0; pointer-events: none; }
+
+    .statusRow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px; margin-top: 8px;
+    }
+    .status {
+      font-weight: 700; letter-spacing: .3px;
+    }
+    .status.good { color: var(--good); }
+    .status.warn { color: var(--warn); }
+    .status.bad { color: var(--bad); }
+
+    .footer { opacity: .7; font-size: .9rem; text-align: center; }
+    .hidden { display: none !important; }
+
+    .boom {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      background: rgba(10,10,18,0.8); backdrop-filter: blur(2px);
+      font-size: clamp(38px, 8vw, 88px);
+      font-weight: 900; color: #fff;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    }
+    .boomContent { text-align: center; display: grid; gap: 10px; }
+    .boom button { justify-self: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>💣 Voice Fuse Bomb</h1>
+      <div class="controls">
+        <button id="startBtn">Start</button>
+        <button id="stopBtn" disabled>Stop</button>
+      </div>
+    </header>
+
+    <div class="card stage">
+      <div>
+        <div class="fuseBox" aria-label="Fuse meter">
+          <div id="fuse" class="fuse" style="width:100%"></div>
+          <div class="ticks" id="ticks"></div>
+        </div>
+        <div class="statusRow">
+          <div id="status" class="status">Press Start and talk to keep the fuse alive.</div>
+          <div id="percent" class="hint">100%</div>
+        </div>
+      </div>
+      <div class="bomb" id="bomb" aria-hidden="true">💣</div>
+    </div>
+
+    <div class="card">
+      <div class="hint" id="hint">
+        🎤 Tip: Use Chrome or Edge for best results. On iOS Safari, you may need to tap Start again if speech stops.
+        As a fallback, you can hold the <b>spacebar</b> to simulate talking.
+      </div>
+    </div>
+
+    <div class="footer">Keep talking to stop the fuse from burning down. If it hits 0%… boom!</div>
+  </div>
+
+  <div class="boom hidden" id="boomScreen" role="dialog" aria-modal="true">
+    <div class="boomContent">
+      <div>💥 BOOM!</div>
+      <button id="retryBtn">Try Again</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const fuseEl = document.getElementById('fuse');
+  const percentEl = document.getElementById('percent');
+  const statusEl = document.getElementById('status');
+  const bombEl = document.getElementById('bomb');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const boomScreen = document.getElementById('boomScreen');
+  const retryBtn = document.getElementById('retryBtn');
+  const ticksEl = document.getElementById('ticks');
+
+  // Draw tick marks in the fuse meter
+  const TICKS = 10;
+  for (let i = 1; i < TICKS; i++) {
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.style.left = (i * (100 / TICKS)) + '%';
+    ticksEl.appendChild(t);
+  }
+
+  // Game state
+  let fuse = 100;                    // percent
+  let lastFrame = performance.now();
+  let running = false;
+  let speaking = false;
+  let lastHeardAt = 0;               // ms timestamp
+  let holdSpace = false;             // keyboard fallback
+
+  // Rates (percent per second)
+  const DECAY_SILENT = 18;           // fuse drops this fast when not speaking
+  const DECAY_IDLE_GRACE = 300;      // ms grace before we consider user silent
+  const RECOVER_WHEN_TALKING = 12;   // fuse recovers this fast while speaking
+
+  // Speech Recognition setup
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+
+  function setStatus(kind, text) {
+    statusEl.className = 'status ' + (kind || '');
+    statusEl.textContent = text;
+  }
+
+  function updateUI() {
+    fuseEl.style.width = Math.max(0, Math.min(100, fuse)) + '%';
+    percentEl.textContent = Math.round(Math.max(0, Math.min(100, fuse))) + '%';
+
+    // Visual stress when fuse is low
+    const low = fuse <= 35;
+    bombEl.classList.toggle('shake', low && running);
+  }
+
+  function boom() {
+    running = false;
+    stopRecognition();
+    updateButtons();
+    document.body.style.setProperty('--accent', 'var(--bad)');
+    boomScreen.classList.remove('hidden');
+  }
+
+  function reset() {
+    fuse = 100;
+    speaking = false;
+    lastHeardAt = 0;
+    updateUI();
+    setStatus('', 'Press Start and talk to keep the fuse alive.');
+    boomScreen.classList.add('hidden');
+    document.body.style.setProperty('--accent', '#7c9cff');
+  }
+
+  function start() {
+    if (running) return;
+    reset();
+    running = true;
+    lastFrame = performance.now();
+    updateButtons();
+    startRecognition();
+    requestAnimationFrame(loop);
+  }
+
+  function stop() {
+    running = false;
+    stopRecognition();
+    updateButtons();
+    setStatus('', 'Paused. Press Start to play.');
+  }
+
+  function updateButtons() {
+    startBtn.disabled = running;
+    stopBtn.disabled = !running;
+  }
+
+  // --- Speech Recognition helpers ---
+  function startRecognition() {
+    if (!SR) {
+      setStatus('warn', 'Speech recognition unsupported. Hold SPACE to simulate talking.');
+      return;
+    }
+    try {
+      recognition = new SR();
+      recognition.lang = 'en-US';
+      recognition.continuous = true;
+      recognition.interimResults = true; // get partials quickly
+
+      recognition.onresult = (evt) => {
+        lastHeardAt = performance.now();
+        speaking = true;
+        const res = evt.results[evt.resultIndex];
+        if (res && res[0]) {
+          setStatus('good', 'I hear you… keep going!');
+        }
+      };
+      recognition.onsoundstart = () => { speaking = true; };
+      recognition.onsoundend = () => { speaking = false; };
+      recognition.onspeechend = () => { speaking = false; };
+
+      // Auto-restart if it stops unexpectedly while running
+      recognition.onend = () => {
+        if (running) {
+          try { recognition.start(); } catch (e) { /* ignore rapid restarts */ }
+        }
+      };
+      recognition.onerror = (e) => {
+        // Some errors (like 'no-speech') are expected; just nudge the UI
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          setStatus('bad', 'Microphone blocked. Enable mic permissions to play.');
+          stop();
+        }
+      };
+
+      recognition.start();
+      setStatus('good', 'Listening… talk to keep the fuse alive.');
+    } catch (err) {
+      setStatus('bad', 'Could not start microphone. Check permissions.');
+    }
+  }
+
+  function stopRecognition() {
+    if (recognition) {
+      try { recognition.onend = null; recognition.stop(); } catch (_) {}
+      recognition = null;
+    }
+  }
+
+  // Keyboard fallback (hold SPACE = talking)
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { holdSpace = true; }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') { holdSpace = false; }
+  });
+
+  // Main game loop
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.1, (now - lastFrame) / 1000); // clamp big frames to 100ms
+    lastFrame = now;
+
+    const recentlyHeard = (now - lastHeardAt) < DECAY_IDLE_GRACE;
+    const activeTalking = speaking || holdSpace || recentlyHeard;
+
+    if (activeTalking) {
+      fuse = Math.min(100, fuse + RECOVER_WHEN_TALKING * dt);
+    } else {
+      fuse = Math.max(0, fuse - DECAY_SILENT * dt);
+    }
+
+    updateUI();
+
+    if (fuse <= 0) {
+      boom();
+      return;
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Wire up UI
+  startBtn.addEventListener('click', start);
+  stopBtn.addEventListener('click', stop);
+  retryBtn.addEventListener('click', () => { reset(); start(); });
+
+  // Expose for debugging
+  window.__voiceBomb = { start, stop };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Word Snake – Eiken 5</title>
+<style>
+  body {
+    background:#111;
+    color:#fff;
+    font-family:sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  canvas {
+    background:#000;
+    margin-top:20px;
+  }
+  #heardText {
+    margin-top:10px;
+    color:#ccc;
+    min-height:20px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Word Snake (Eiken 5)</h1>
+<p id="heardText">Heard:</p>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+
+<script>
+// ===== Canvas =====
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const box = 20;
+
+// ===== Word list (100 words) =====
+const wordList = [
+  "i","you","he","she","we","they","mother","father","friend","teacher",
+  "house","school","room","desk","chair","book","pen","bag","food","water",
+  "apple","dog","cat","bus","train","car","park","store","bed","tv",
+  "today","tomorrow","morning","night","now","here","there","home","japan","english",
+  "be","have","go","come","eat","drink","see","hear","like","love",
+  "play","study","read","write","speak","run","walk","sleep","open","close",
+  "good","bad","big","small","hot","cold","new","old","happy","sad",
+  "one","two","three","four","five","six","seven","eight","nine","ten",
+  "a","an","the","this","that","yes","no","please","and","in"
+];
+
+// ===== Word control =====
+let wordIndex = 0;
+let wordDir = { UP:null, RIGHT:null, DOWN:null, LEFT:null };
+
+function loadNextWords(){
+  wordDir.UP    = wordList[wordIndex++] || "";
+  wordDir.RIGHT = wordList[wordIndex++] || "";
+  wordDir.DOWN  = wordList[wordIndex++] || "";
+  wordDir.LEFT  = wordList[wordIndex++] || "";
+}
+loadNextWords();
+
+// ===== Snake =====
+let snake = [];
+const startLength = 4;
+const startX = Math.floor(canvas.width / (2 * box));
+const startY = Math.floor(canvas.height / (2 * box));
+
+function resetSnake(){
+  snake = [];
+  for (let i = 0; i < startLength; i++){
+    snake.push({ x:(startX - i) * box, y:startY * box });
+  }
+}
+resetSnake();
+
+let direction = "RIGHT";
+let score = 0;
+let gameOver = false;
+let paused = false;
+
+// ===== Food =====
+function spawnFood(){
+  return {
+    x: Math.floor(Math.random() * (canvas.width / box)) * box,
+    y: Math.floor(Math.random() * (canvas.height / box)) * box
+  };
+}
+let food = spawnFood();
+
+// ===== Helpers =====
+function opposite(dir){
+  if (dir === "UP") return "DOWN";
+  if (dir === "DOWN") return "UP";
+  if (dir === "LEFT") return "RIGHT";
+  if (dir === "RIGHT") return "LEFT";
+}
+
+function hitSelf(head){
+  return snake.some(s => s.x === head.x && s.y === head.y);
+}
+
+// ===== Voice =====
+const heardText = document.getElementById("heardText");
+const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechAPI){
+  const rec = new SpeechAPI();
+  rec.continuous = true;
+  rec.lang = "en-US";
+
+  rec.onresult = e => {
+    const text = e.results[e.results.length - 1][0].transcript.toLowerCase();
+    heardText.textContent = "Heard: " + text;
+
+    if (text.includes("pause"))  { paused = true; return; }
+    if (text.includes("resume")) { paused = false; return; }
+    if (text.includes("restart")) resetGame();
+    if (paused || gameOver) return;
+
+    for (const dir in wordDir){
+      const word = wordDir[dir];
+      if (word && text.includes(word)){
+        if (direction !== opposite(dir)){
+          direction = dir;
+          wordDir[dir] = wordList[wordIndex++] || "";
+        }
+        break;
+      }
+    }
+  };
+
+  rec.start();
+} else {
+  heardText.textContent = "Voice not supported";
+}
+
+// ===== Keyboard =====
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp"    && direction !== "DOWN")  direction = "UP";
+  if (e.key === "ArrowDown"  && direction !== "UP")    direction = "DOWN";
+  if (e.key === "ArrowLeft"  && direction !== "RIGHT") direction = "LEFT";
+  if (e.key === "ArrowRight" && direction !== "LEFT")  direction = "RIGHT";
+  if (e.key === "p") paused = !paused;
+  if (e.key === "r") resetGame();
+});
+
+// ===== Game logic =====
+function update(){
+  if (paused || gameOver) return;
+
+  const head = { x:snake[0].x, y:snake[0].y };
+
+  if (direction === "UP") head.y -= box;
+  if (direction === "DOWN") head.y += box;
+  if (direction === "LEFT") head.x -= box;
+  if (direction === "RIGHT") head.x += box;
+
+  // wrap around
+  if (head.x < 0) head.x = canvas.width - box;
+  if (head.y < 0) head.y = canvas.height - box;
+  if (head.x >= canvas.width) head.x = 0;
+  if (head.y >= canvas.height) head.y = 0;
+
+  if (hitSelf(head)){
+    gameOver = true;
+    return;
+  }
+
+  if (head.x === food.x && head.y === food.y){
+    score++;
+    food = spawnFood();
+  } else {
+    snake.pop();
+  }
+
+  snake.unshift(head);
+}
+
+// ===== Draw =====
+function drawWords(){
+  ctx.fillStyle = "white";
+  ctx.font = "16px Arial";
+  ctx.textAlign = "center";
+
+  ctx.fillText(wordDir.UP, canvas.width/2, 14);
+  ctx.fillText(wordDir.DOWN, canvas.width/2, canvas.height - 6);
+  ctx.fillText(wordDir.RIGHT, canvas.width - 30, canvas.height/2);
+  ctx.fillText(wordDir.LEFT, 30, canvas.height/2);
+}
+
+function draw(){
+  ctx.fillStyle = "black";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  drawWords();
+
+  snake.forEach((s,i)=>{
+    ctx.fillStyle = i === 0 ? "lime" : "green";
+    ctx.fillRect(s.x, s.y, box, box);
+  });
+
+  ctx.fillStyle = "red";
+  ctx.fillRect(food.x, food.y, box, box);
+
+  ctx.fillStyle = "white";
+  ctx.fillText("Score: " + score, 10, 20);
+
+  if (paused){
+    ctx.font = "30px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("PAUSED", canvas.width/2, canvas.height/2);
+  }
+
+  if (gameOver){
+    ctx.font = "30px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("GOOD JOB!", canvas.width/2, canvas.height/2);
+  }
+}
+
+// ===== Game speed =====
+let lastMoveTime = 0;
+let moveDelay = 160; // ms between moves
+
+// ===== Game loop =====
+function resetGame(){
+  resetSnake();
+  direction = "RIGHT";
+  score = 0;
+  gameOver = false;
+  paused = false;
+  wordIndex = 0;
+  loadNextWords();
+  food = spawnFood();
+  lastMoveTime = 0;
+}
+
+function loop(timestamp){
+  if (!lastMoveTime) lastMoveTime = timestamp;
+
+  if (!paused && !gameOver && (timestamp - lastMoveTime > moveDelay)){
+    update();
+    lastMoveTime = timestamp;
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

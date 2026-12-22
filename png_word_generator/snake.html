@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Voice Snake — Turn Queue Fix</title>
+<style>
+  body {
+    background: #0b1220;
+    color: #e6eef8;
+    font-family: Inter, system-ui, Arial;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px;
+  }
+  h1 {
+    margin: 6px 0;
+  }
+  canvas {
+    background: #071126;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  }
+  #voiceStatus {
+    margin-top: 10px;
+    font-size: 16px;
+    color: #9fe7c4;
+  }
+  #console {
+    margin-top: 6px;
+    font-size: 13px;
+    color: #9aa8bf;
+    opacity: 0.95;
+  }
+  .controls {
+    margin-top: 10px;
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+</style>
+</head>
+<body>
+<h1>🎤 Voice Snake — Turn Queue Fix</h1>
+<canvas id="gameCanvas" width="400" height="400" aria-label="Snake game canvas"></canvas>
+<div id="voiceStatus">Last heard: (none)</div>
+<div id="console">Console: waiting for speech recognition...</div>
+<div class="controls">
+  Keyboard backup: Arrow keys/WASD. Say “pause” or “restart”. Use Chrome + Live Server and Allow mic.
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const statusEl = document.getElementById('voiceStatus');
+  const consoleEl = document.getElementById('console');
+
+  const box = 20;
+  const COLS = canvas.width / box;
+  const ROWS = canvas.height / box;
+
+  let snake = [{x: 9 * box, y: 9 * box}];
+  let direction = 'RIGHT'; // current direction
+  let turnQueue = []; // queue of relative turns: 'left' or 'right'
+  let food = spawnFood();
+  let score = 0;
+  let speed = 300; // ms per move
+  let timer = null;
+  let paused = false;
+
+  const relativeTurn = {
+    left:  { UP: 'LEFT',  LEFT: 'DOWN',  DOWN: 'RIGHT', RIGHT: 'UP' },
+    right: { UP: 'RIGHT', RIGHT: 'DOWN', DOWN: 'LEFT',  LEFT: 'UP' }
+  };
+
+  function spawnFood(){
+    const fx = Math.floor(Math.random() * COLS) * box;
+    const fy = Math.floor(Math.random() * ROWS) * box;
+    if (snake.some(s => s.x === fx && s.y === fy)) return spawnFood();
+    return {x: fx, y: fy};
+  }
+
+  function draw(){
+    ctx.fillStyle = '#071126';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle = '#fb7185';
+    ctx.fillRect(food.x + 4, food.y + 4, box - 8, box - 8);
+
+    for (let i = 0; i < snake.length; i++){
+      const s = snake[i];
+      ctx.fillStyle = (i === 0) ? '#10b981' : '#34d399';
+      ctx.fillRect(s.x + 2, s.y + 2, box - 4, box - 4);
+    }
+
+    ctx.fillStyle = '#e6eef8';
+    ctx.font = '14px system-ui';
+    ctx.fillText('Score: ' + score, 8, 16);
+
+    if(paused){
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, canvas.height/3, canvas.width, 56);
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.fillText('Paused — say "left"/"right" to resume or "pause" again', canvas.width/2, canvas.height/2);
+      ctx.textAlign = 'start';
+    }
+  }
+
+  function isOppositeDirection(dir1, dir2) {
+    return (
+      (dir1 === 'LEFT' && dir2 === 'RIGHT') ||
+      (dir1 === 'RIGHT' && dir2 === 'LEFT') ||
+      (dir1 === 'UP' && dir2 === 'DOWN') ||
+      (dir1 === 'DOWN' && dir2 === 'UP')
+    );
+  }
+
+  function applyNextTurn(){
+    if(turnQueue.length === 0) return;
+    // Take next turn command from queue and apply if valid
+    const turn = turnQueue.shift();
+    const newDir = relativeTurn[turn][direction];
+    if(isOppositeDirection(newDir, direction)){
+      consoleLog(`Ignored reverse turn from ${direction} to ${newDir}`);
+      return;
+    }
+    direction = newDir;
+    consoleLog('Applied queued turn: ' + turn + ' -> ' + direction);
+  }
+
+  function step(){
+    if(paused) return;
+
+    // Apply queued turn before moving
+    applyNextTurn();
+
+    const head = { x: snake[0].x, y: snake[0].y };
+    if(direction === 'LEFT') head.x -= box;
+    if(direction === 'RIGHT') head.x += box;
+    if(direction === 'UP') head.y -= box;
+    if(direction === 'DOWN') head.y += box;
+
+    if(head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height || snake.some(s => s.x === head.x && s.y === head.y)){
+      clearInterval(timer);
+      statusEl.textContent = 'Game Over — say "restart" to play again';
+      consoleLog('Game Over');
+      return;
+    }
+
+    snake.unshift(head);
+
+    if(head.x === food.x && head.y === food.y){
+      score++;
+      if(score % 3 === 0) {
+        speed = Math.max(80, speed - 30);
+        restartTimer();
+      }
+      food = spawnFood();
+    } else {
+      snake.pop();
+    }
+
+    draw();
+  }
+
+  function restartTimer(){
+    clearInterval(timer);
+    timer = setInterval(step, speed);
+  }
+
+  function restartGame(){
+    snake = [{x: 9 * box, y: 9 * box}];
+    direction = 'RIGHT';
+    turnQueue = [];
+    food = spawnFood();
+    score = 0;
+    speed = 300;
+    paused = false;
+    statusEl.textContent = 'Last heard: (none)';
+    consoleLog('Game restarted');
+    restartTimer();
+    draw();
+  }
+
+  function togglePause(){
+    paused = !paused;
+    statusEl.textContent = paused ? 'Paused' : 'Resumed';
+    consoleLog('Pause toggled: ' + paused);
+    draw();
+  }
+
+  function queueTurn(turnWord){
+    if(turnWord !== 'left' && turnWord !== 'right') return;
+    // Check if this turn would reverse the last queued turn or current direction
+    // Find the direction after applying all queued turns:
+    let tempDir = direction;
+    for(const queued of turnQueue){
+      tempDir = relativeTurn[queued][tempDir];
+    }
+    const newDir = relativeTurn[turnWord][tempDir];
+    if(isOppositeDirection(newDir, tempDir)){
+      consoleLog(`Ignored reverse turn in queue from ${tempDir} to ${newDir}`);
+      return;
+    }
+    turnQueue.push(turnWord);
+    consoleLog('Queued turn: ' + turnWord);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    if(['arrowleft','a'].includes(key)) queueTurn('left');
+    if(['arrowright','d'].includes(key)) queueTurn('right');
+    if(['arrowup','w'].includes(key)){
+      // Absolute up: clear queue and set direction if valid
+      turnQueue = [];
+      if(!isOppositeDirection('UP', direction)) direction = 'UP';
+    }
+    if(['arrowdown','s'].includes(key)){
+      turnQueue = [];
+      if(!isOppositeDirection('DOWN', direction)) direction = 'DOWN';
+    }
+    if(key === 'p') togglePause();
+    if(key === 'r') restartGame();
+  });
+
+  function consoleLog(msg){
+    console.log(msg);
+    consoleEl.textContent = 'Console: ' + msg;
+  }
+
+  function initSpeech(){
+    if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){
+      statusEl.textContent = 'Speech recognition not supported — use Chrome';
+      consoleLog('No SpeechRecognition API');
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => { consoleLog('Speech recognition started'); statusEl.textContent = 'Listening...'; };
+
+    recognition.onresult = (evt) => {
+      const idx = evt.resultIndex;
+      const transcript = evt.results[idx][0].transcript.trim().toLowerCase();
+      consoleLog('Heard: ' + transcript);
+      statusEl.textContent = 'Last heard: ' + transcript;
+
+      if (transcript.includes('pause')) {
+        togglePause();
+      } else if (transcript.includes('restart')) {
+        restartGame();
+      } else if (transcript.includes('left')) {
+        if(paused) togglePause();
+        queueTurn('left');
+      } else if (transcript.includes('right')) {
+        if(paused) togglePause();
+        queueTurn('right');
+      } else if (transcript.includes('up')) {
+        turnQueue = [];
+        if(!isOppositeDirection('UP', direction)) direction = 'UP';
+      } else if (transcript.includes('down')) {
+        turnQueue = [];
+        if(!isOppositeDirection('DOWN', direction)) direction = 'DOWN';
+      }
+    };
+
+    recognition.onerror = (e) => { consoleLog('Speech error: ' + (e.error || e.message)); };
+
+    recognition.onend = () => { 
+      consoleLog('Speech ended, restarting...'); 
+      try{ recognition.start(); }catch(e){ consoleLog('Restart failed: '+e.message); } 
+    };
+
+    try{ recognition.start(); } catch(e){ consoleLog('Speech start failed: '+e.message); }
+  }
+
+  restartGame();
+  initSpeech();
+
+})();
+</script>
+</body>
+</html>
+

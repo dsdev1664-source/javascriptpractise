@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🔥 The Walls Are Lava 🔥</title>
+<style>
+  body {
+    background: #111;
+    color: white;
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+  }
+  h1 {
+    color: orange;
+    text-shadow: 2px 2px red;
+  }
+  canvas {
+    background: #000;
+    margin-top: 10px;
+    border: 4px solid red;
+    box-shadow: 0 0 20px red, 0 0 40px orange;
+  }
+  #ui {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #directionPanel div {
+    margin: 5px;
+  }
+  .subject { color: red; }
+  .verb { color: blue; }
+  .object { color: black; }
+  .adj { color: orange; }
+  button, input[type=color] {
+    padding: 5px 10px;
+    margin: 5px;
+    font-size: 16px;
+  }
+</style>
+</head>
+<body>
+<h1>🔥 The Walls Are Lava 🔥</h1>
+
+<div id="setup">
+  <label>Choose your character color: </label>
+  <input type="color" id="charColor" value="#00FF00">
+  <button id="startBtn">Start Game</button>
+</div>
+
+<canvas id="gameCanvas" width="600" height="600"></canvas>
+
+<div id="ui">
+  <div>Moves survived: <span id="score">0</span></div>
+  <div>🔥 Lava Boots: <span id="lavaBoots">3</span></div>
+  <div id="directionPanel">
+    <div>Up: <span id="dirUp"></span></div>
+    <div>Right: <span id="dirRight"></span></div>
+    <div>Down: <span id="dirDown"></span></div>
+    <div>Left: <span id="dirLeft"></span></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+let charColor = document.getElementById("charColor").value;
+const box = 40;
+let player = {x: canvas.width/2 - box/2, y: canvas.height/2 - box/2};
+let score = 0;
+let lavaBoots = 3;
+let directions = {};
+let story = [
+  "The small cat sleeps quietly.",
+  "A boy sees the tiny cat.",
+  "He runs to help it.",
+  "The cat jumps into his arms.",
+  "They walk home together happily.",
+  "Mother gives the cat warm milk.",
+  "The cat purrs and feels safe."
+];
+
+const partsOfSpeech = {
+  subject: ["The cat","A boy","He","They","Mother"],
+  verb: ["sleeps","sees","runs","help","jumps","walk","gives","purrs","feels"],
+  object: ["cat","arms","home","milk","it"],
+  adj: ["small","quietly","tiny","warm","safe","happily"]
+};
+
+function colorSentence(sentence){
+  return sentence.split(' ').map(word=>{
+    for(let type in partsOfSpeech){
+      if(partsOfSpeech[type].includes(word)) return `<span class="${type}">${word}</span>`;
+    }
+    return `<span>${word}</span>`;
+  }).join(' ');
+}
+
+function pickSentences(){
+  let shuffled = [...story].sort(()=>Math.random()-0.5);
+  directions = {
+    up: shuffled[0] || story[0],
+    right: shuffled[1] || story[0],
+    down: shuffled[2] || story[0],
+    left: shuffled[3] || story[0]
+  };
+  document.getElementById("dirUp").innerHTML = colorSentence(directions.up);
+  document.getElementById("dirRight").innerHTML = colorSentence(directions.right);
+  document.getElementById("dirDown").innerHTML = colorSentence(directions.down);
+  document.getElementById("dirLeft").innerHTML = colorSentence(directions.left);
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Lava border
+  ctx.strokeStyle = "red";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(0,0,canvas.width,canvas.height);
+
+  // Player
+  ctx.fillStyle = charColor;
+  ctx.fillRect(player.x, player.y, box, box);
+}
+
+function gameOver(){
+  alert("🔥 Game Over 🔥\nMoves survived: "+score);
+  location.reload();
+}
+
+function movePlayer(dir){
+  if(dir==="up") player.y -= box;
+  else if(dir==="down") player.y += box;
+  else if(dir==="left") player.x -= box;
+  else if(dir==="right") player.x += box;
+
+  if(player.x < 0 || player.x+box > canvas.width || player.y < 0 || player.y+box > canvas.height){
+    gameOver();
+  } else {
+    score++;
+    document.getElementById("score").innerText = score;
+    pickSentences();
+    draw();
+  }
+}
+
+function useLavaBoot(){
+  if(lavaBoots>0){
+    lavaBoots--;
+    document.getElementById("lavaBoots").innerText = lavaBoots;
+    draw();
+  }
+}
+
+document.getElementById("startBtn").onclick = ()=>{
+  charColor = document.getElementById("charColor").value;
+  pickSentences();
+  draw();
+  startListening();
+  document.getElementById("setup").style.display="none";
+};
+
+function normalizeText(text){
+  return text.toLowerCase().replace(/[.,!?]/g,'').trim();
+}
+
+function similarity(s1,s2){
+  s1 = normalizeText(s1);
+  s2 = normalizeText(s2);
+  let longer = s1.length>s2.length ? s1 : s2;
+  let shorter = s1.length>s2.length ? s2 : s1;
+  let same = 0;
+  for(let i=0;i<shorter.length;i++){
+    if(shorter[i]===longer[i]) same++;
+  }
+  return same/longer.length;
+}
+
+function startListening(){
+  const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = e=>{
+    const transcript = e.results[e.results.length-1][0].transcript;
+    const text = normalizeText(transcript);
+    for(let dir in directions){
+      if(similarity(text,directions[dir])>=0.8){
+        movePlayer(dir);
+        return;
+      }
+    }
+    if(text.includes("lava boots")){
+      if(lavaBoots>0) useLavaBoot();
+    }
+  };
+  recognition.start();
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>💣 Voice Bomb</title>
+<style>
+  body {
+    background: #000;
+    color: #fff;
+    font-family: monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+  }
+  #fuseBox {
+    width: 300px;
+    height: 20px;
+    border: 2px solid #fff;
+    margin-top: 20px;
+    background: #222;
+  }
+  #fuse {
+    height: 100%;
+    background: linear-gradient(to right, green, yellow, red);
+    width: 100%;
+  }
+  #status {
+    margin-top: 10px;
+  }
+  #boom, #success {
+    font-size: 48px;
+    display: none;
+    color: red;
+  }
+  #success {
+    color: lime;
+  }
+</style>
+</head>
+<body>
+<h1>💣 Voice Bomb</h1>
+<div id="fuseBox"><div id="fuse"></div></div>
+<div id="status">Press Start and talk!</div>
+<div id="boom">💥 BOOM!</div>
+<div id="success">✅ SUCCESS!</div>
+<button id="startBtn">Start</button>
+<button id="stopBtn" disabled>Stop</button>
+<script>
+(() => {
+  const fuseEl = document.getElementById('fuse');
+  const statusEl = document.getElementById('status');
+  const boomEl = document.getElementById('boom');
+  const successEl = document.getElementById('success');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+
+  let fuse = 100;
+  let running = false;
+  let speaking = false;
+  let lastHeardAt = 0;
+  let holdSpace = false;
+  let startTime = 0;
+  const GAME_DURATION = 60 * 1000; // 1 minute
+
+  const DECAY_SILENT = 30;       // faster burn
+  const DECAY_IDLE_GRACE = 1000; // 1 sec grace
+  const RECOVER_WHEN_TALKING = 15; // recovery rate
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+
+  function updateUI() {
+    fuseEl.style.width = Math.max(0, Math.min(100, fuse)) + '%';
+  }
+
+  function boom() {
+    running = false;
+    stopRecognition();
+    boomEl.style.display = 'block';
+    statusEl.textContent = 'You exploded!';
+    updateButtons();
+  }
+
+  function success() {
+    running = false;
+    stopRecognition();
+    successEl.style.display = 'block';
+    statusEl.textContent = 'You survived 1 minute!';
+    updateButtons();
+  }
+
+  function reset() {
+    fuse = 100;
+    speaking = false;
+    lastHeardAt = 0;
+    boomEl.style.display = 'none';
+    successEl.style.display = 'none';
+    statusEl.textContent = 'Press Start and talk!';
+    updateUI();
+  }
+
+  function start() {
+    reset();
+    running = true;
+    startTime = performance.now();
+    updateButtons();
+    startRecognition();
+    requestAnimationFrame(loop);
+  }
+
+  function stop() {
+    running = false;
+    stopRecognition();
+    updateButtons();
+  }
+
+  function updateButtons() {
+    startBtn.disabled = running;
+    stopBtn.disabled = !running;
+  }
+
+  function startRecognition() {
+    if (!SR) {
+      statusEl.textContent = 'No speech API, hold space to simulate.';
+      return;
+    }
+    recognition = new SR();
+    recognition.lang = 'en-US';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.onresult = () => {
+      lastHeardAt = performance.now();
+      speaking = true;
+      statusEl.textContent = 'Keep talking!';
+    };
+    recognition.onend = () => { if (running) recognition.start(); };
+    recognition.start();
+  }
+
+  function stopRecognition() {
+    if (recognition) {
+      recognition.onend = null;
+      recognition.stop();
+      recognition = null;
+    }
+  }
+
+  window.addEventListener('keydown', (e) => { if (e.code === 'Space') holdSpace = true; });
+  window.addEventListener('keyup', (e) => { if (e.code === 'Space') holdSpace = false; });
+
+  let lastFrame = performance.now();
+  function loop(now) {
+    if (!running) return;
+    const dt = Math.min(0.1, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    const recentlyHeard = (now - lastHeardAt) < DECAY_IDLE_GRACE;
+    const activeTalking = speaking || holdSpace || recentlyHeard;
+
+    if (activeTalking) {
+      fuse = Math.min(100, fuse + RECOVER_WHEN_TALKING * dt);
+    } else {
+      fuse = Math.max(0, fuse - DECAY_SILENT * dt);
+    }
+
+    updateUI();
+
+    if (fuse <= 0) {
+      boom();
+      return;
+    }
+
+    if (now - startTime >= GAME_DURATION) {
+      success();
+      return;
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', start);
+  stopBtn.addEventListener('click', stop);
+})();
+</script>
+</body>
+</html>
+

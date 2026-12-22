@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Click Counter Game</title>
+</head>
+<body>
+
+  <h1>Click the button 5 times to win!</h1>
+
+  <button id="clickBtn">Click me</button>
+
+  <p>Clicks: <span id="count">0</span></p>
+
+  <p id="message"></p>
+
+  <script>
+    let count = 0;  // start count at 0
+
+    const button = document.getElementById('clickBtn');
+    const countDisplay = document.getElementById('count');
+    const message = document.getElementById('message');
+
+    button.onclick = function() {
+      count = count + 1;             // add 1 to count each click
+      countDisplay.textContent = count;  // update the number on screen
+
+      if (count >= 5) {
+        message.textContent = "You won! 🎉";
+        button.disabled = true;      // disable button after winning
+      }
+    };
+  </script>
+
+</body>
+</html>

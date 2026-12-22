@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Voice Controlled Snake</title>
+<style>
+    body {
+        background: #111;
+        color: white;
+        font-family: sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    canvas {
+        background: #222;
+        margin-top: 20px;
+    }
+    #voiceStatus {
+        margin-top: 10px;
+        font-size: 18px;
+        color: #0f0;
+    }
+</style>
+</head>
+<body>
+<h1>Snake Up!</h1>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+<div id="voiceStatus">Last command: (none)</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let box = 20;
+let snake = [{x: 9*box, y: 9*box}];
+let direction = "RIGHT";
+let food = spawnFood();
+let score = 0;
+let speed = 300; // Start slower
+let game;
+let gameOver = false;  // <-- new flag
+
+// Draw function
+function draw() {
+    ctx.fillStyle = "#222";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < snake.length; i++) {
+        ctx.fillStyle = i === 0 ? "#0f0" : "#0a0";
+        ctx.fillRect(snake[i].x, snake[i].y, box, box);
+    }
+
+    ctx.fillStyle = "red";
+    const foodSize = 20; // smaller than box size (20)
+    const offset = (box - foodSize) / 1; // center food inside the cell
+    ctx.fillRect(food.x + offset, food.y + offset, foodSize, foodSize);
+
+    if (gameOver) {
+        drawGameOver();
+        return;
+    }
+
+    let snakeX = snake[0].x;
+    let snakeY = snake[0].y;
+
+    if (direction === "LEFT") snakeX -= box;
+    if (direction === "UP") snakeY -= box;
+    if (direction === "RIGHT") snakeX += box;
+    if (direction === "DOWN") snakeY += box;
+
+    // Wrap around edges
+    if (snakeX < 0) snakeX = canvas.width - box;
+    else if (snakeX >= canvas.width) snakeX = 0;
+
+    if (snakeY < 0) snakeY = canvas.height - box;
+    else if (snakeY >= canvas.height) snakeY = 0;
+
+    if (snakeX === food.x && snakeY === food.y) {
+    score++;
+    food = spawnFood();
+
+    // Increase speed by decreasing the interval delay (to a minimum threshold)
+    if (speed > 50) {   // don't go too fast
+        speed -= 10;
+        clearInterval(game);
+        game = setInterval(draw, speed);
+    }
+} else {
+    snake.pop();
+}
+
+
+    let newHead = {x: snakeX, y: snakeY};
+
+    // Only check collision with itself
+    if (collision(newHead, snake)) {
+        clearInterval(game);
+        gameOver = true;
+        drawGameOver();
+        return;
+    }
+
+    snake.unshift(newHead);
+
+    ctx.fillStyle = "white";
+    ctx.font = "16px Arial";
+    ctx.fillText("Score: " + score, box, box);
+}
+
+function drawGameOver() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+    ctx.fillRect(0, canvas.height/3, canvas.width, 60);
+    ctx.fillStyle = "red";
+    ctx.font = "30px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("GAME OVER", canvas.width/2, canvas.height/2);
+    ctx.font = "18px Arial";
+    ctx.fillText(`Score: ${score}`, canvas.width/2, canvas.height/2 + 30);
+    ctx.fillText('Say "restart" to play again', canvas.width/2, canvas.height/2 + 55);
+    ctx.textAlign = "start";
+}
+
+function collision(head, array) {
+    for (let i = 0; i < array.length; i++) {
+        if (head.x === array[i].x && head.y === array[i].y) return true;
+    }
+    return false;
+}
+
+function spawnFood() {
+    const maxX = (canvas.width / box) - 2;  // minus 2 for left and right margin
+    const maxY = (canvas.height / box) - 2; // minus 2 for top and bottom margin
+
+    return {
+        x: (Math.floor(Math.random() * maxX) + 1) * box,  // +1 to start from inside margin
+        y: (Math.floor(Math.random() * maxY) + 1) * box
+    };
+}
+
+// Controls - Keyboard
+document.addEventListener("keydown", e => {
+    if (gameOver) return; // ignore input when game over
+    if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+    if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+    if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+    if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+    if (e.key.toLowerCase() === "p") togglePause();
+});
+
+// Pause toggle
+let paused = false;
+function togglePause() {
+    if (gameOver) return; // no pause if game over
+    paused = !paused;
+    if (paused) {
+        clearInterval(game);
+    } else {
+        game = setInterval(draw, speed);
+    }
+}
+
+// Voice recognition
+function initVoiceControl() {
+    const statusEl = document.getElementById("voiceStatus");
+    if (!('webkitSpeechRecognition' in window)) {
+        alert("Speech Recognition not supported in this browser. Use Chrome.");
+        return;
+    }
+
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.continuous = true;
+    recognition.interimResults = true; // get partial results for faster feedback
+
+    recognition.onresult = function(event) {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            transcript += event.results[i][0].transcript;
+        }
+        transcript = transcript.trim().toLowerCase();
+
+        statusEl.textContent = "Heard: " + transcript;
+
+        if (event.results[event.results.length - 1].isFinal) {
+            console.log("Final command:", transcript);
+
+            if (gameOver && transcript.includes("restart")) {
+                restartGame();
+                return;
+            }
+            if (transcript.includes("left") && direction !== "RIGHT") direction = "LEFT";
+            if (transcript.includes("up") && direction !== "DOWN") direction = "UP";
+            if (transcript.includes("right") && direction !== "LEFT") direction = "RIGHT";
+            if (transcript.includes("down") && direction !== "UP") direction = "DOWN";
+            if (transcript.includes("pause")) togglePause();
+            if (transcript.includes("restart")) restartGame();
+        }
+    };
+
+    recognition.onerror = function(e) {
+        console.error("Speech recognition error:", e.error);
+        statusEl.textContent = "Error: " + e.error;
+    };
+
+    recognition.onend = function() {
+        console.log("Speech recognition restarted");
+        recognition.start();
+    };
+
+    recognition.start();
+}
+
+// Restart game
+function restartGame() {
+    snake = [{x: 9*box, y: 9*box}];
+    direction = "RIGHT";
+    food = spawnFood();
+    score = 0;
+    speed = 300;
+    paused = false;
+    gameOver = false;
+    clearInterval(game);
+    game = setInterval(draw, speed);
+}
+
+initVoiceControl();
+game = setInterval(draw, speed);
+</script>
+</body>
+</html>

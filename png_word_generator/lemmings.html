@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Mini Lemmings-like</title>
+<style>
+  body { background: #222; color: white; text-align: center; }
+  canvas { background: #444; display: block; margin: auto; }
+</style>
+</head>
+<body>
+<h1>Mini Lemmings-like</h1>
+<button id="spawnBtn">Spawn Lemming</button>
+<canvas id="game" width="600" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const spawnBtn = document.getElementById("spawnBtn");
+
+let lemmings = [];
+const groundY = 350;
+
+// Skill list
+const skills = ["walk", "dig", "build", "stop"];
+
+spawnBtn.onclick = () => {
+  lemmings.push({x: 50, y: 300, skill: 0});
+};
+
+// Handle click on lemmings
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+  
+  lemmings.forEach(l => {
+    if (mouseX >= l.x && mouseX <= l.x + 20 &&
+        mouseY >= l.y && mouseY <= l.y + 20) {
+      l.skill = (l.skill + 1) % skills.length;
+    }
+  });
+});
+
+function update() {
+  lemmings.forEach(l => {
+    if (skills[l.skill] === "walk") l.x += 1;
+    if (skills[l.skill] === "dig") l.y += 1;
+    if (skills[l.skill] === "build") { l.x += 1; l.y -= 0.5; }
+    if (l.y > groundY - 20) l.y = groundY - 20;
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "green";
+  ctx.fillRect(0, groundY, canvas.width, 50);
+  
+  lemmings.forEach(l => {
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(l.x, l.y, 20, 20);
+    ctx.fillStyle = "black";
+    ctx.fillText(skills[l.skill], l.x, l.y - 5);
+  });
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

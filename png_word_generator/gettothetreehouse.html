@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Get to the Treehouse Game</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+    text-align: center;
+    padding: 20px;
+  }
+  #game-container {
+    max-width: 600px;
+    margin: auto;
+    background: #222;
+    border-radius: 10px;
+    padding: 20px;
+  }
+  h1 {
+    margin-bottom: 10px;
+    color: #FFD700;
+  }
+  .stage-title {
+    font-size: 1.3em;
+    margin-bottom: 15px;
+    color: #00CED1;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .option-btn {
+    background: #333;
+    border: none;
+    color: white;
+    margin: 5px 0;
+    padding: 12px 20px;
+    width: 100%;
+    max-width: 400px;
+    border-radius: 6px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  .option-btn:hover {
+    background: #00CED1;
+  }
+  #message {
+    margin-top: 20px;
+    font-size: 1.2em;
+    height: 1.4em;
+  }
+  #restart-btn {
+    margin-top: 25px;
+    background: #FFD700;
+    color: black;
+    border: none;
+    padding: 10px 25px;
+    border-radius: 8px;
+    font-size: 1em;
+    cursor: pointer;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <h1>Get to the Treehouse!</h1>
+  <div id="stage-title" class="stage-title"></div>
+  <div id="options" class="options"></div>
+  <div id="message"></div>
+  <button id="restart-btn">Restart Game</button>
+</div>
+
+<script>
+  // Game data for each stage
+  const stages = [
+    {
+      title: "Escape the House",
+      options: [
+        "go out the window",
+        "go out the front door",
+        "go out the back door",
+        "go out through the basement"
+      ],
+      correctIndex: 3 // step 4
+    },
+    {
+      title: "Escape the Garden",
+      options: [
+        "go over the fence",
+        "go under the fence",
+        "run through the fence",
+        "go through the gate"
+      ],
+      correctIndex: 3 // step 4
+    },
+    {
+      title: "Escape the Street",
+      options: [
+        "go through the bushes",
+        "go through the gate",
+        "go under the bushes",
+        "go over the bushes"
+      ],
+      correctIndex: 0 // step 1
+    },
+    {
+      title: "Get into the Park",
+      options: [
+        "go over the fence",
+        "go under the fence",
+        "go through the gate",
+        "go through the river"
+      ],
+      correctIndex: 3 // step 4
+    },
+    {
+      title: "Get into the Treehouse",
+      options: [
+        "go past the ninja",
+        "go past the security guard",
+        "go past the bear",
+        "go through the chemical waste"
+      ],
+      correctIndex: 3 // step 4
+    }
+  ];
+
+  let currentStage = 0;
+
+  const stageTitleEl = document.getElementById("stage-title");
+  const optionsEl = document.getElementById("options");
+  const messageEl = document.getElementById("message");
+  const restartBtn = document.getElementById("restart-btn");
+
+  function renderStage() {
+    messageEl.textContent = "";
+    restartBtn.style.display = "none";
+
+    if (currentStage >= stages.length) {
+      stageTitleEl.textContent = "🎉 Congratulations! You reached the Treehouse! 🎉";
+      optionsEl.innerHTML = "";
+      restartBtn.style.display = "inline-block";
+      return;
+    }
+
+    const stage = stages[currentStage];
+    stageTitleEl.textContent = stage.title;
+
+    optionsEl.innerHTML = "";
+    stage.options.forEach((option, index) => {
+      const btn = document.createElement("button");
+      btn.textContent = option;
+      btn.classList.add("option-btn");
+      btn.addEventListener("click", () => {
+        if (index === stage.correctIndex) {
+          currentStage++;
+          renderStage();
+        } else {
+          messageEl.textContent = "Oops! That's not right. Try again.";
+        }
+      });
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  restartBtn.addEventListener("click", () => {
+    currentStage = 0;
+    renderStage();
+  });
+
+  // Start game
+  renderStage();
+</script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Voice-Controlled Snake</title>
+  <style>
+    body { background:#111; display:flex; flex-direction:column; align-items:center; color:#fff; font-family:sans-serif; }
+    canvas { background:#000; display:block; margin-top:20px; position:relative; }
+    #heardText { margin-top:10px; font-style:italic; color:#ccc; min-height:20px; }
+  </style>
+</head>
+<body>
+
+<h1>Snake</h1>
+<p id="heardText">Heard: </p>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+
+<script>
+// ===== Canvas setup =====
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const box = 20;
+
+// ===== Snake start state =====
+const startLength = 4;
+const startX = Math.floor(canvas.width / (2 * box)); // center cell X
+const startY = Math.floor(canvas.height / (2 * box)); // center cell Y
+
+let snake = [];
+for (let i = 0; i < startLength; i++) {
+  snake.push({ x: (startX - i) * box, y: startY * box }); // horizontal to the right
+}
+
+let direction = "RIGHT";
+let score = 0;
+let moveDelay = 140; // faster start
+let lastMoveTime = 0;
+let isPaused = false;
+let gameOverFlag = false;
+
+const heardText = document.getElementById("heardText");
+
+// Stage/cycle config
+const STAGE_SIZE = 3;            // items per stage
+const STAGES_PER_CYCLE = 4;      // Directions, Colors, Verbs, Math
+const CYCLE_POINTS = STAGE_SIZE * STAGES_PER_CYCLE;
+const getStage = (score) => Math.floor((score % CYCLE_POINTS) / STAGE_SIZE);
+
+// Maps
+const colorDirectionMap = { red: "UP", blue: "DOWN", white: "RIGHT", green: "LEFT" };
+const verbDirectionMap  = { go:  "UP", jump: "DOWN", run:    "RIGHT", walk:  "LEFT" };
+const mathDirectionMap = {
+  UP:    { question: "2+1", word: "three", num: "3" },
+  DOWN:  { question: "3-1", word: "two",   num: "2" },
+  RIGHT: { question: "4+2", word: "six",   num: "6" },
+  LEFT:  { question: "5-4", word: "one",   num: "1" }
+};
+
+// ===== Next-stage cue flags (tied to LAST FOOD position) =====
+let showNextStageCue = false;
+let lastFoodOfStage = null; // {x,y} when the last food of the current stage is spawned
+
+// ===== Helpers =====
+function oppositeDirection(dir){
+  switch (dir) {
+    case "UP": return "DOWN";
+    case "DOWN": return "UP";
+    case "LEFT": return "RIGHT";
+    case "RIGHT": return "LEFT";
+  }
+}
+
+function collision(head, array){ return array.some(seg => head.x === seg.x && head.y === seg.y); }
+
+function isNextToFood(snakeX, snakeY){
+  const dx = Math.abs(snakeX - food.x);
+  const dy = Math.abs(snakeY - food.y);
+  return (dx <= box && dy <= box);
+}
+
+// ===== Food spawning =====
+function spawnFood(){
+  let foodX, foodY, collisionFlag;
+  do {
+    collisionFlag = false;
+    foodX = Math.floor(Math.random() * (canvas.width / box)) * box;
+    foodY = Math.floor(Math.random() * (canvas.height / box)) * box;
+    for (let segment of snake){ if (segment.x === foodX && segment.y === foodY) { collisionFlag = true; break; } }
+  } while (collisionFlag);
+
+  // Determine if THIS food is the last of the stage, based on current score
+  const stageStartScore = score - (score % STAGE_SIZE);
+  const stageEndScore   = stageStartScore + STAGE_SIZE;
+  if (score === stageEndScore - 1){
+    showNextStageCue = true;                // begin showing cue now
+    lastFoodOfStage  = { x: foodX, y: foodY }; // remember exact position
+  }
+
+  return { x: foodX, y: foodY };
+}
+
+let food = spawnFood();
+
+// ===== Draw helpers =====
+function drawColorLabels(){
+  const s = box;
+  ctx.fillStyle = "red";    ctx.fillRect((canvas.width/2)-(s/2), 5, s, s);
+  ctx.fillStyle = "blue";   ctx.fillRect((canvas.width/2)-(s/2), canvas.height - s - 5, s, s);
+  ctx.fillStyle = "white"; ctx.fillRect(canvas.width - s - 5, (canvas.height/2)-(s/2), s, s);
+  ctx.fillStyle = "green";  ctx.fillRect(5, (canvas.height/2)-(s/2), s, s);
+}
+
+function drawVerbLabels(){
+  ctx.font = "16px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "green"; ctx.fillText("Go",   canvas.width/2, 10);
+  ctx.fillStyle = "green"; ctx.fillText("Jump", canvas.width/2, canvas.height - 10);
+  ctx.fillStyle = "green"; ctx.fillText("Run",  canvas.width - 20, canvas.height/2);
+  ctx.fillStyle = "green"; ctx.fillText("Walk", 20, canvas.height/2);
+}
+
+function drawDirectionLabels(){
+  ctx.font = "20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "white";
+  ctx.fillText("Up",    canvas.width/2, 10);
+  ctx.fillText("Down",  canvas.width/2, canvas.height - 10);
+  ctx.fillText("Right", canvas.width - 24, canvas.height/2);
+  ctx.fillText("Left",  20, canvas.height/2);
+}
+
+function drawMathLabels(){
+  ctx.font = "16px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "white";
+  ctx.fillText(mathDirectionMap.UP.question,    canvas.width/2, 10);
+  ctx.fillText(mathDirectionMap.DOWN.question,  canvas.width/2, canvas.height - 10);
+  ctx.fillText(mathDirectionMap.RIGHT.question, canvas.width - 15, canvas.height/2);
+  ctx.fillText(mathDirectionMap.LEFT.question,  15, canvas.height/2);
+}
+
+function drawNextStageCue(){
+  // Show the name of the NEXT stage while showNextStageCue is true
+  const currentStage = getStage(score);
+  const nextStage = (currentStage + 1) % STAGES_PER_CYCLE;
+  let label = "";
+  switch(nextStage){
+    case 0: label = "Directions"; break;
+    case 1: label = "Colors";     break;
+    case 2: label = "Verbs";      break;
+    case 3: label = "Math";       break;
+  }
+  const t = performance.now();
+  const flashColor = Math.floor(t / 200) % 2 === 0 ? "orange" : "yellow";
+  ctx.fillStyle = flashColor;
+  ctx.font = "18px Arial";
+  ctx.textAlign = "right";
+  ctx.fillText(`Next: ${label}`, canvas.width - 10, 40);
+}
+
+// ===== Voice recognition =====
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognitionAPI){
+  const recognition = new SpeechRecognitionAPI();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = "en-US";
+
+  recognition.onresult = function(event){
+    const res = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+    if (res.includes("restart")) { resetGame(); heardText.textContent = "Heard: restart"; return; }
+    if (gameOverFlag) return;
+    heardText.textContent = "Heard: " + res;
+
+    if (res.includes("pause"))   { isPaused = true; heardText.textContent = "Game paused"; return; }
+    if (res.includes("resume") || res.includes("continue")) { isPaused = false; heardText.textContent = "Heard: "; return; }
+    if (isPaused) return;
+
+    const stage = getStage(score);
+
+    if (stage === 0){ // Directions
+      drawDirectionLabels();
+      if (res.includes("left")  && direction !== "RIGHT") direction = "LEFT";
+      else if (res.includes("right") && direction !== "LEFT") direction = "RIGHT";
+      else if (res.includes("up")    && direction !== "DOWN") direction = "UP";
+      else if (res.includes("down")  && direction !== "UP")   direction = "DOWN";
+    }
+    else if (stage === 1){ // Colors
+      for (const color in colorDirectionMap){
+        if (res.includes(color) && direction !== oppositeDirection(colorDirectionMap[color])){ direction = colorDirectionMap[color]; break; }
+      }
+    }
+    else if (stage === 2){ // Verbs
+      for (const verb in verbDirectionMap){
+        if (res.includes(verb) && direction !== oppositeDirection(verbDirectionMap[verb])){ direction = verbDirectionMap[verb]; break; }
+      }
+    }
+    else if (stage === 3){ // Math
+      for (const dir in mathDirectionMap){
+        const { word, num } = mathDirectionMap[dir];
+        if (res.includes(word) || res.includes(num)){
+          if (direction !== oppositeDirection(dir)) direction = dir;
+          break;
+        }
+      }
+    }
+  };
+
+  recognition.start();
+} else {
+  alert("Speech recognition not supported in this browser.");
+  heardText.textContent = "Speech recognition not supported in this browser.";
+}
+
+// ===== Keyboard controls =====
+document.addEventListener("keydown", function(event){
+  if (event.key.toLowerCase() === "p"){ isPaused = !isPaused; heardText.textContent = isPaused ? "Game paused" : "Heard: "; return; }
+  if (gameOverFlag){ if (event.key.toLowerCase() === "r") resetGame(); return; }
+  if (isPaused) return;
+  if (event.key === "ArrowLeft"  && direction !== "RIGHT") direction = "LEFT";
+  if (event.key === "ArrowUp"    && direction !== "DOWN")  direction = "UP";
+  if (event.key === "ArrowRight" && direction !== "LEFT")  direction = "RIGHT";
+  if (event.key === "ArrowDown"  && direction !== "UP")    direction = "DOWN";
+});
+
+// ===== Game logic =====
+function updateSnake(){
+  if (gameOverFlag) return;
+
+  let head = { x: snake[0].x, y: snake[0].y };
+  if (direction === "LEFT")  head.x -= box;
+  if (direction === "UP")    head.y -= box;
+  if (direction === "RIGHT") head.x += box;
+  if (direction === "DOWN")  head.y += box;
+
+  // wrap
+  if (head.x < 0) head.x = canvas.width - box; else if (head.x >= canvas.width) head.x = 0;
+  if (head.y < 0) head.y = canvas.height - box; else if (head.y >= canvas.height) head.y = 0;
+
+  if (collision(head, snake)) { gameOverFlag = true; return; }
+
+  // Eat (proximity-based) and handle stage cue tied to LAST FOOD position
+  if (isNextToFood(head.x, head.y)){
+    const eatenFood = { x: food.x, y: food.y }; // capture position BEFORE respawn
+    score++;
+
+    // If the eaten food WAS the last food of the stage, stop cue now
+    if (lastFoodOfStage && eatenFood.x === lastFoodOfStage.x && eatenFood.y === lastFoodOfStage.y){
+      showNextStageCue = false;
+      lastFoodOfStage = null;
+    }
+
+    food = spawnFood(); // may set a new cue if the new food is last of the *next* stage
+  } else {
+    snake.pop();
+  }
+
+  snake.unshift(head);
+}
+
+function resetGame(){
+  snake = [];
+  for (let i = 0; i < startLength; i++) snake.push({ x: (startX - i) * box, y: startY * box });
+  direction = "RIGHT";
+  score = 0;
+  gameOverFlag = false;
+  isPaused = false;
+  heardText.textContent = "Heard: ";
+  lastMoveTime = 0;
+  showNextStageCue = false;
+  lastFoodOfStage = null;
+  food = spawnFood();
+}
+
+// ===== Drawing =====
+function draw(){
+  ctx.fillStyle = "black";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (gameOverFlag){
+    ctx.fillStyle = "red"; ctx.font = "30px Arial"; ctx.textAlign = "center";
+    ctx.fillText("GAME OVER", canvas.width/2, canvas.height/2 - 20);
+    ctx.font = "18px Arial";
+    ctx.fillText(`Score: ${score}`, canvas.width/2, canvas.height/2 + 20);
+    ctx.fillText('Say or press "r" to restart', canvas.width/2, canvas.height/2 + 50);
+    return;
+  }
+
+  const stage = getStage(score);
+  if (stage === 0) drawDirectionLabels();
+  else if (stage === 1) drawColorLabels();
+  else if (stage === 2) drawVerbLabels();
+  else if (stage === 3) drawMathLabels();
+
+  // Draw cue while the LAST food of the stage is on the board
+  if (showNextStageCue) drawNextStageCue();
+
+  // Draw snake
+  for (let i = 0; i < snake.length; i++){
+    ctx.fillStyle = i === 0 ? "lime" : "green";
+    ctx.fillRect(snake[i].x, snake[i].y, box, box);
+  }
+
+  // Draw food
+  ctx.fillStyle = "red"; ctx.fillRect(food.x, food.y, box, box);
+
+  // Draw score
+  ctx.fillStyle = "white"; ctx.font = "20px Arial"; ctx.textAlign = "start";
+  ctx.fillText("Score: " + score, box, box);
+}
+
+// ===== Game loop =====
+function gameLoop(timestamp){
+  if (!lastMoveTime) lastMoveTime = timestamp;
+
+  // Slower speed curve
+  const BASE_DELAY = 200;    // starting speed (~5 moves/sec)
+  const MIN_DELAY  = 140;    // cap speed
+  const effectiveScore = Math.min(score, 4); // speed up until score 4
+  moveDelay = Math.max(BASE_DELAY - effectiveScore * 10, MIN_DELAY);
+
+  if (!isPaused && !gameOverFlag && (timestamp - lastMoveTime > moveDelay)){
+    updateSnake();
+    lastMoveTime = timestamp;
+  }
+
+  draw();
+
+  if (isPaused){
+    ctx.fillStyle = "yellow"; 
+    ctx.font = "40px Arial"; 
+    ctx.textAlign = "center";
+    ctx.fillText("PAUSED", canvas.width/2, canvas.height/2);
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+
+
+
+
+</script>
+</body>
+</html>
+

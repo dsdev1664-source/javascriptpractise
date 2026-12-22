@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Voice Controlled Snake</title>
+<style>
+    body {
+        background: #111;
+        color: white;
+        font-family: sans-serif;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 20px;
+        padding: 20px;
+        user-select: none;
+    }
+    canvas {
+        background: #222;
+        border: 2px solid #555;
+    }
+    .sidebar {
+        max-width: 220px;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+    .commands {
+        margin-top: 10px;
+    }
+    .score {
+        font-size: 20px;
+        margin-top: 10px;
+    }
+    #praise {
+        margin-top: 15px;
+        font-weight: bold;
+        font-size: 18px;
+        color: #0f0;
+        min-height: 24px;
+        height: 24px;
+    }
+</style>
+</head>
+<body>
+<canvas id="game" width="400" height="400"></canvas>
+<div class="sidebar">
+    <h2>Commands</h2>
+    <div class="commands">
+        <b>Move:</b> up, down, left, right<br>
+        <b>Pause:</b> pause<br>
+        <b>Restart:</b> restart
+    </div>
+    <div class="score" id="scoreDisplay">Score: 0</div>
+    <div id="praise"></div>
+</div>
+
+<script>
+(() => {
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const box = 20;
+
+    let snake = [{ x: 200, y: 200 }];
+    let direction = 'RIGHT';
+    let food = spawnFood();
+    let score = 0;
+    const praiseEl = document.getElementById('praise');
+    const scoreEl = document.getElementById('scoreDisplay');
+
+    let moveDelay = 120; // Start even faster (120ms)
+    let lastMoveTime = 0;
+    let paused = false;
+    let gameOver = false;
+
+    function spawnFood() {
+        let pos;
+        do {
+            pos = {
+                x: Math.floor(Math.random() * (canvas.width / box)) * box,
+                y: Math.floor(Math.random() * (canvas.height / box)) * box
+            };
+        } while (snake.some(seg => seg.x === pos.x && seg.y === pos.y));
+        return pos;
+    }
+
+    function drawSnake() {
+        snake.forEach((segment, i) => {
+            ctx.fillStyle = i === 0 ? "#0f0" : "#0a0";
+            ctx.fillRect(segment.x, segment.y, box, box);
+
+            if (i === 0) {
+                ctx.fillStyle = "black";
+                const eyeSize = 4;
+                if (direction === 'RIGHT') {
+                    ctx.fillRect(segment.x + box - eyeSize - 2, segment.y + 4, eyeSize, eyeSize);
+                    ctx.fillRect(segment.x + box - eyeSize - 2, segment.y + box - eyeSize - 4, eyeSize, eyeSize);
+                } else if (direction === 'LEFT') {
+                    ctx.fillRect(segment.x + 2, segment.y + 4, eyeSize, eyeSize);
+                    ctx.fillRect(segment.x + 2, segment.y + box - eyeSize - 4, eyeSize, eyeSize);
+                } else if (direction === 'UP') {
+                    ctx.fillRect(segment.x + 4, segment.y + 2, eyeSize, eyeSize);
+                    ctx.fillRect(segment.x + box - eyeSize - 4, segment.y + 2, eyeSize, eyeSize);
+                } else if (direction === 'DOWN') {
+                    ctx.fillRect(segment.x + 4, segment.y + box - eyeSize - 2, eyeSize, eyeSize);
+                    ctx.fillRect(segment.x + box - eyeSize - 4, segment.y + box - eyeSize - 2, eyeSize, eyeSize);
+                }
+            }
+        });
+    }
+
+    function drawFood() {
+        ctx.fillStyle = "red";
+        ctx.fillRect(food.x + 4, food.y + 4, box - 8, box - 8);
+    }
+
+    function moveSnake() {
+        const head = { ...snake[0] };
+
+        if (direction === 'UP') head.y -= box;
+        if (direction === 'DOWN') head.y += box;
+        if (direction === 'LEFT') head.x -= box;
+        if (direction === 'RIGHT') head.x += box;
+
+        if (head.x < 0) head.x = canvas.width - box;
+        if (head.x >= canvas.width) head.x = 0;
+        if (head.y < 0) head.y = canvas.height - box;
+        if (head.y >= canvas.height) head.y = 0;
+
+        if (Math.abs(head.x - food.x) < 10 && Math.abs(head.y - food.y) < 10) {
+            score++;
+            scoreEl.textContent = "Score: " + score;
+            updatePraise();
+            food = spawnFood();
+            moveDelay = Math.max(60, moveDelay - 5);
+        } else {
+            snake.pop();
+        }
+
+        if (snake.some((seg, idx) => idx !== 0 && seg.x === head.x && seg.y === head.y)) {
+            endGame();
+            return;
+        }
+
+        snake.unshift(head);
+    }
+
+    function updatePraise() {
+        if (score >= 20) praiseEl.textContent = "Amazing!";
+        else if (score >= 10) praiseEl.textContent = "Excellent!";
+        else if (score >= 5) praiseEl.textContent = "Great!";
+        else praiseEl.textContent = "";
+    }
+
+    function endGame() {
+        gameOver = true;
+        praiseEl.textContent = score >= 20 ? "Amazing score!" :
+                               score >= 10 ? "Excellent score!" :
+                               score >= 5 ? "Great score!" :
+                               `Game Over! Final Score: ${score}`;
+    }
+
+    function gameLoop(timestamp) {
+        if (!paused && !gameOver) {
+            if (timestamp - lastMoveTime > moveDelay) {
+                moveSnake();
+                lastMoveTime = timestamp;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawFood();
+            drawSnake();
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    function changeDirection(newDir) {
+        const opposites = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
+        if (newDir !== opposites[direction]) {
+            direction = newDir;
+            if (!paused && !gameOver) {
+                moveSnake();
+                lastMoveTime = performance.now();
+                redraw();
+            }
+        }
+    }
+
+    function redraw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawFood();
+        drawSnake();
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowUp') changeDirection('UP');
+        else if (e.key === 'ArrowDown') changeDirection('DOWN');
+        else if (e.key === 'ArrowLeft') changeDirection('LEFT');
+        else if (e.key === 'ArrowRight') changeDirection('RIGHT');
+        else if (e.key.toLowerCase() === 'p') {
+            paused = !paused;
+            praiseEl.textContent = paused ? "Paused" : "";
+        } else if (e.key.toLowerCase() === 'r') {
+            restartGame();
+        }
+    });
+
+    function restartGame() {
+        snake = [{ x: 200, y: 200 }];
+        direction = 'RIGHT';
+        food = spawnFood();
+        score = 0;
+        moveDelay = 120;  // Lower start speed here
+        gameOver = false;
+        paused = false;
+        scoreEl.textContent = "Score: 0";
+        praiseEl.textContent = "";
+        lastMoveTime = performance.now();
+        redraw();
+    }
+
+    restartGame();
+    requestAnimationFrame(gameLoop);
+
+    if ('webkitSpeechRecognition' in window) {
+        const recognition = new webkitSpeechRecognition();
+        recognition.continuous = true;
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+
+        recognition.onresult = event => {
+            const cmd = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+            if (cmd.includes('up')) changeDirection('UP');
+            else if (cmd.includes('down')) changeDirection('DOWN');
+            else if (cmd.includes('left')) changeDirection('LEFT');
+            else if (cmd.includes('right')) changeDirection('RIGHT');
+            else if (cmd.includes('pause')) {
+                paused = !paused;
+                praiseEl.textContent = paused ? "Paused" : "";
+            }
+            else if (cmd.includes('restart')) restartGame();
+        };
+
+        recognition.onerror = () => {
+            recognition.stop();
+            recognition.start();
+        };
+
+        recognition.start();
+    } else {
+        praiseEl.textContent = "Voice control not supported in this browser.";
+    }
+})();
+</script>
+</body>
+</html>

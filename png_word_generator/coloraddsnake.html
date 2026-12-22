@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Voice-Controlled Snake</title>
+<style>
+    body {
+        background: #111;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        color: white;
+        font-family: sans-serif;
+    }
+    canvas {
+        background: #000;
+        display: block;
+        margin-top: 20px;
+        position: relative;
+    }
+    #heardText {
+        margin-top: 10px;
+        font-style: italic;
+        color: #ccc;
+        min-height: 20px;
+    }
+</style>
+</head>
+<body>
+
+<h1>🎤 Voice-Controlled Snake</h1>
+<p>Say "up", "down", "left", "right", or "restart". You can also use arrow keys.</p>
+<p id="heardText">Heard: </p>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const box = 20;
+let snake = [{ x: 9 * box, y: 10 * box }];
+let direction = "RIGHT";
+let score = 0;
+let food = spawnFood();
+
+let moveDelay = 200; 
+let lastMoveTime = 0;
+
+let gameOverFlag = false;
+
+const heardText = document.getElementById("heardText");
+
+// Map colors to directions after 5 points
+const colorDirectionMap = {
+    red: "UP",
+    blue: "DOWN",
+    white: "RIGHT",
+    green: "LEFT"
+};
+
+// Voice recognition
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognitionAPI) {
+    const recognition = new SpeechRecognitionAPI();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = "en-US";
+
+    recognition.onresult = function(event) {
+        if (gameOverFlag) return; // Ignore commands if game over
+
+        let transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+
+        // Show what the computer heard
+        heardText.textContent = "Heard: " + transcript;
+
+        if(score < 5) {
+            // Normal commands before 5 points
+            if (transcript.includes("left") && direction !== "RIGHT") direction = "LEFT";
+            else if (transcript.includes("right") && direction !== "LEFT") direction = "RIGHT";
+            else if (transcript.includes("up") && direction !== "DOWN") direction = "UP";
+            else if (transcript.includes("down") && direction !== "UP") direction = "DOWN";
+        } else {
+            // Color commands after 5 points
+            for (const color in colorDirectionMap) {
+                if (transcript.includes(color) && direction !== oppositeDirection(colorDirectionMap[color])) {
+                    direction = colorDirectionMap[color];
+                    break;
+                }
+            }
+        }
+
+        if (transcript.includes("restart")) resetGame();
+    };
+
+    recognition.start();
+} else {
+    alert("Speech recognition not supported in this browser.");
+    heardText.textContent = "Speech recognition not supported in this browser.";
+}
+
+// Keyboard controls
+document.addEventListener("keydown", function(event) {
+    if (gameOverFlag) {
+        if (event.key.toLowerCase() === "r") resetGame();
+        return; // Ignore other inputs if game over
+    }
+
+    if (event.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+    if (event.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
+    if (event.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+    if (event.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+});
+
+function oppositeDirection(dir) {
+    switch(dir) {
+        case "UP": return "DOWN";
+        case "DOWN": return "UP";
+        case "LEFT": return "RIGHT";
+        case "RIGHT": return "LEFT";
+    }
+}
+
+function spawnFood() {
+    return {
+        x: Math.floor(Math.random() * (canvas.width / box)) * box,
+        y: Math.floor(Math.random() * (canvas.height / box)) * box
+    };
+}
+
+function resetGame() {
+    snake = [{ x: 9 * box, y: 10 * box }];
+    direction = "RIGHT";
+    score = 0;
+    food = spawnFood();
+    gameOverFlag = false;
+    heardText.textContent = "Heard: ";
+}
+
+function isNextToFood(snakeX, snakeY) {
+    const dx = Math.abs(snakeX - food.x);
+    const dy = Math.abs(snakeY - food.y);
+    return (dx <= box && dy <= box);
+}
+
+function updateSnake() {
+    if (gameOverFlag) return;
+
+    let head = { x: snake[0].x, y: snake[0].y };
+
+    if (direction === "LEFT") head.x -= box;
+    if (direction === "UP") head.y -= box;
+    if (direction === "RIGHT") head.x += box;
+    if (direction === "DOWN") head.y += box;
+
+    if (head.x < 0) head.x = canvas.width - box;
+    else if (head.x >= canvas.width) head.x = 0;
+    if (head.y < 0) head.y = canvas.height - box;
+    else if (head.y >= canvas.height) head.y = 0;
+
+    if (collision(head, snake)) {
+        gameOverFlag = true;
+        return;
+    }
+
+    if (isNextToFood(head.x, head.y)) {
+        score++;
+        food = spawnFood();
+    } else {
+        snake.pop();
+    }
+
+    snake.unshift(head);
+}
+
+function collision(head, array) {
+    return array.some(seg => head.x === seg.x && head.y === seg.y);
+}
+
+function drawColorLabels() {
+    ctx.font = "16px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // Draw the labels at the edges around the canvas
+    // Up - Red (top center)
+    ctx.fillStyle = "red";
+    ctx.fillText("Red (UP)", canvas.width / 2, 10);
+
+    // Down - Blue (bottom center)
+    ctx.fillStyle = "blue";
+    ctx.fillText("Blue (DOWN)", canvas.width / 2, canvas.height - 10);
+
+    // Right - White (middle right)
+    ctx.fillStyle = "white";
+    ctx.fillText("White (RIGHT)", canvas.width - 50, canvas.height / 2);
+
+    // Left - Green (middle left)
+    ctx.fillStyle = "green";
+    ctx.fillText("Green (LEFT)", 50, canvas.height / 2);
+}
+
+function draw() {
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (gameOverFlag) {
+        ctx.fillStyle = "red";
+        ctx.font = "30px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
+        ctx.font = "18px Arial";
+        ctx.fillText(`Score: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
+        ctx.fillText('Say or press "r" to restart', canvas.width / 2, canvas.height / 2 + 50);
+        return;  // Skip drawing snake and food
+    }
+
+    if (score >= 5) {
+        drawColorLabels();
+    }
+
+    // Draw snake
+    for (let i = 0; i < snake.length; i++) {
+        ctx.fillStyle = i === 0 ? "lime" : "green";
+        ctx.fillRect(snake[i].x, snake[i].y, box, box);
+    }
+
+    // Draw food
+    ctx.fillStyle = "red";
+    ctx.fillRect(food.x, food.y, box, box);
+
+    // Draw score
+    ctx.fillStyle = "white";
+    ctx.font = "20px Arial";
+    ctx.textAlign = "start";
+    ctx.fillText("Score: " + score, box, box);
+}
+
+function gameLoop(timestamp) {
+    if (!lastMoveTime) lastMoveTime = timestamp;
+
+    if (!gameOverFlag && timestamp - lastMoveTime > moveDelay) {
+        updateSnake();
+        lastMoveTime = timestamp;
+    }
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
