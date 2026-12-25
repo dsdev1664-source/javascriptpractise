@@ -8,6 +8,19 @@ body {
 
 }
 
+.arrow {
+    height: 25px;
+    width: 25px;
+    object-fit: cover;
+    margin-left: 0px;
+    margin-right: 0px;
+    padding: 0px;
+    bottom: 60px;
+    position: relative;
+    top: 25px;
+    
+}
+
 .snow_boy {
 position: absolute;
 left: 50px;
@@ -39,6 +52,8 @@ width: 100%;
 
 }
 
+
+
 #scene-nav {
     display: flex;
     justify-content: center;
@@ -46,6 +61,7 @@ width: 100%;
     margin-top: 1px;
     width: 100%;
     margin-bottom: 10px;
+    z-index: 10;
 }
 
 #scene-nav a {
@@ -57,17 +73,25 @@ width: 100%;
     justify-content: center;
     align-items: center;
     overflow: hidden;
-    border: 1px solid white;
+    
     z-index: 10;
+    
+}
+
+#scene-nav a.main-box {
+    border: 4px solid rgb(109, 109, 241);
 }
 
 #scene-nav img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+   
     
-    background-color: black;
+    
 }
+
+
 
 
 #scene {

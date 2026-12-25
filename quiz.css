@@ -1,30 +1,79 @@
-.wholepage {
-    width: 100vw;
-    height: 100vh;
-    position: relative;
-    overflow: hidden;
+#keyboard {
+    display: grid;
+    gap: 4px;
+    background-color: aqua;
+    position: absolute;
+    height: 120px;
+    bottom: 0px;
+    margin-bottom: 20px;
+    width: 85%;
+    margin-left: 25px;
+    margin-right: 25px;
+
 }
 
-.wholepage > img {
+.keyboard-row1 {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+}
+
+.keyboard-row2 {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+    margin-left: 25px;
+}
+
+.keyboard-row3 {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+     margin-left: 30px;
+}
+
+#back-button {
+   width: 50px;
+    height: 50px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+#back-button img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
-.back-button {
-    position: absolute;
-    bottom: 20px;
-    right: 10px;
-    width: 140px;
-    height: 100px;
+
+#scene {
+    margin-left: 70px;
+    margin-top: 25px;
+    margin-right: 70px;
+   
+    margin-bottom: 10px;
+    border: 2px solid black;
+    border-radius: 10px;
+    width: 600px;
+    height: 400px;
+    background-color: transparent;
+    overflow: hidden;
+    position: relative;
+    
+
 }
 
-.back-button img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+
+.tracking-box {
+    
+    width: 100px;
+    height: 400px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    
 }
 
-body {
-    margin: 0;
-}
+
