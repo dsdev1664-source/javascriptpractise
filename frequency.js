@@ -152,7 +152,6 @@ document.addEventListener("pointerup", function() {
     isDragging = false;
     document.body.style.cursor = "default";
 
-    
 
 });
 
