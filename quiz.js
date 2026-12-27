@@ -9,32 +9,39 @@ const probabilityScenes = [
         answer: "definitely",
         colour: "rgba(255, 0, 0, 0.904)",
         position: 20,
-        cloudCount: 6
+        cloudCount: 10
     },
     {
         answer: "certainly",
         colour: "orangered",
         position: 61,
-        cloudCount: 5
+        cloudCount: 9
     },
     {
         answer: "surely",
         colour: "yellow",
         position: 112,
-        cloudCount: 4
+        cloudCount: 7
     },
     {
         answer: "probably",
         colour: "yellowgreen",
         position: 162,
-        cloudCount: 3
+        cloudCount: 6
     },
     {
         answer: "maybe",
         colour: "rgb(0, 200, 255)",
         position: 223,
-        cloudCount: 2
+        cloudCount: 3
     },
+ {
+        answer: "perhaps",
+        colour: "rgb(0, 200, 255)",
+        position: 223,
+        cloudCount: 3
+    },
+
     {
         answer: "possibly",
         colour: "rgb(88, 0, 165)",

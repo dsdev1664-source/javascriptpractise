@@ -307,6 +307,36 @@ position: relative;
     transform: scale(1.4);
 }
 
+.cloud:nth-child(7) {
+    top: 38px;
+    left: 46%;
+    transform: scale(.8);
+    
+}
+
+.cloud:nth-child(8) {
+    top: 60px;
+    left: 79%;
+    transform: scale(1.0);
+    z-index: -10;
+}
+
+.cloud:nth-child(9) {
+    top: 85px;
+    left: 5%;
+    transform: scale(2);
+    z-index: -10;
+}
+
+.cloud:nth-child(10) {
+    top: 85px;
+    left: 83%;
+    transform: scale(2);
+    z-index: -10;
+}
+
+
+
 
 /* Default colour for all clouds */
 .cloud {
