@@ -127,14 +127,13 @@ position: relative;
     margin-bottom: 10px;
     border: 2px solid black;
     border-radius: 10px;
-    width: 800px;
+    width: 1000px;
     height: 400px;
     background-color: transparent;
     overflow: hidden;
     position: relative;
 
 }
-
 
 .tracking-box {
     
@@ -144,6 +143,8 @@ position: relative;
     justify-content: center;
     align-items: center;
     
+    
+    
 }
 
 #quiz-container {
@@ -152,33 +153,200 @@ position: relative;
     width: 800px;
     display: flex;
     justify-content: center;
-    background-color: red;
+    
 }
 
 #answer-box {
     width: 100%;
     position: relative;
-    bottom: 10px;
+    bottom: 49px;
+    left: 130px;
+    
 }
 
 #answer-letters {
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: 13px;
 }
 
 .answer-letter {
-    width: 35px;
+    width: 45px;
     height: 55px;
     border-bottom: 3px solid black;
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding-bottom: -13px;
-    font-size: 60px;
-    padding-bottom: 16px;
-
+    padding-bottom: 13px;
+    font-size: 75px;
+    padding-bottom: 34px;
 
 
 }
 
+
+#sky {
+    position: absolute;
+    inset: 0;
+    background-color: skyblue;
+    z-index: 0;
+}
+
+#cloud-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.rain-boy {
+    position: absolute;
+    left: 10px;
+    bottom: 0;
+    width: 230px;
+    height: 230px;
+    z-index: 1;
+}
+
+.rain-boy img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.tracking-box {
+    position: absolute;
+    left: 20px;
+    top: 0;
+    z-index: 2;
+}
+
+#ball::after {
+    content: "";
+    position: absolute;
+    width: var(--stick-width, 20px);
+    height: 8px;
+    background-color: inherit;
+    left: var(--stick-left, -15px);
+    top: 15px;
+}
+
+#ground {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 10%;
+    background-color: #65a844;
+    border-radius: 50% 50% 0 0 / 15% 15% 0 0;
+}
+
+
+.cloud {
+    position: absolute;
+    width: 150px;
+    height: 45px;
+    background-color: var(--cloud-color, white);
+    border-radius: 50px;
+    box-shadow: 0 5px 12px rgba(40, 70, 100, 0.12);
+}
+
+.cloud::before,
+.cloud::after {
+    content: "";
+    position: absolute;
+    background-color: var(--cloud-color, white);
+    border-radius: 50%;
+}
+
+.cloud::before {
+    width: 65px;
+    height: 65px;
+    top: -30px;
+    left: 25px;
+}
+
+.cloud::after {
+    width: 80px;
+    height: 80px;
+    top: -40px;
+    right: 15px;
+}
+
+.cloud:nth-child(1) {
+    top: 30px;
+    left: 5%;
+}
+
+.cloud:nth-child(2) {
+    top: 130px;
+    left: 15%;
+    transform: scale(1.3);
+}
+
+.cloud:nth-child(3) {
+    top: 45px;
+    left: 82%;
+    transform: scale(0.8);
+}
+
+.cloud:nth-child(4) {
+    top: 110px;
+    left: 70%;
+    transform: scale(1.6);
+}
+
+.cloud:nth-child(5) {
+    top: 55px;
+    left: 49%;
+    transform: scale(1.3);
+}
+
+.cloud:nth-child(6) {
+    top: 78px;
+    left: 32%;
+    transform: scale(1.4);
+}
+
+
+/* Default colour for all clouds */
+.cloud {
+    --cloud-color: #37546e;
+    background-color: var(--cloud-color);
+}
+
+/* First three clouds - lighter */
+.cloud:nth-child(-n+3) {
+    --cloud-color: #60819D;
+}
+
+/* Clouds 4, 5 and 6 - medium */
+.cloud:nth-child(n+4):nth-child(-n+6) {
+    --cloud-color: #496580;
+}
+
+/* Clouds 7 onwards - darkest */
+.cloud:nth-child(n+7) {
+    --cloud-color: #293F54;
+}
+
+@keyframes float {
+    from { translate: -60px 0; }
+    to { translate: 60px 0; }
+}
+
+.cloud {
+    animation: float 20s linear infinite alternate;
+}
+
+
+
+#ball {
+    height: 40px;
+    width: 40px;
+    border-radius: 50%;
+    background-color: yellowgreen;
+    position: absolute;
+    left: 45px;
+    bottom: 115px;
+    box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
