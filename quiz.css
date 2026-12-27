@@ -146,4 +146,39 @@ position: relative;
     
 }
 
+#quiz-container {
+    position: absolute;
+    bottom: 0%;
+    width: 800px;
+    display: flex;
+    justify-content: center;
+    background-color: red;
+}
+
+#answer-box {
+    width: 100%;
+    position: relative;
+    bottom: 10px;
+}
+
+#answer-letters {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.answer-letter {
+    width: 35px;
+    height: 55px;
+    border-bottom: 3px solid black;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-bottom: -13px;
+    font-size: 60px;
+    padding-bottom: 16px;
+
+
+
+}
 
