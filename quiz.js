@@ -4,6 +4,38 @@ const ball = document.querySelector("#ball");
 const clouds = document.querySelectorAll(".cloud");
 const keyboard = document.querySelector("#keyboard");
 
+
+const starContainer = document.querySelector("#star-container");
+
+const sky = document.querySelector("#sky");
+const hundredsSky = document.querySelector("#hundreds-sky");
+const trackingBox = document.querySelector(".tracking-box");
+
+const stars = [];
+
+for (let i = 0; i < 150; i++) {
+
+    const star = document.createElement("div");
+
+    star.classList.add("star");
+
+    star.style.left = Math.random() * 90 + 5 + "%";
+    star.style.top = Math.random() * 75 + "%";
+
+    starContainer.appendChild(star);
+    stars.push(star);
+}
+
+const countableScenes = [
+    { answer: "few", starCount: 2 },
+    { answer: "a couple of", starCount: 2 },
+    { answer: "a few", starCount: 5 },
+    { answer: "several", starCount: 12 },
+    { answer: "various", starCount: 25 },
+    { answer: "many", starCount: 60 },
+    { answer: "hundreds of", starCount: 150 }
+];
+
 const probabilityScenes = [
     {
         answer: "definitely",
@@ -50,56 +82,90 @@ const probabilityScenes = [
     }
 ];
 
+const allScenes = [
+    ...probabilityScenes.map(scene => ({ ...scene, type: "probability" })),
+    ...countableScenes.map(scene => ({ ...scene, type: "countable" }))
+];
+
 let selectedScene;
 let typedAnswer = "";
 let wrongTimer;
 let loadingNext = false;
 
 
-// Load a random Probability scene
 function loadScene() {
-
     clearTimeout(wrongTimer);
 
     typedAnswer = "";
     loadingNext = false;
 
-    const randomIndex = Math.floor(Math.random() * probabilityScenes.length);
-
-    selectedScene = probabilityScenes[randomIndex];
-
-    ball.style.top = selectedScene.position + "px";
-    ball.style.backgroundColor = selectedScene.colour;
-
-    clouds.forEach((cloud, index) => {
-        if (index < selectedScene.cloudCount) {
-            cloud.style.opacity = "1";
-        } else {
-            cloud.style.opacity = "0";
-        }
-    });
+    const randomIndex = Math.floor(Math.random() * allScenes.length);
+    selectedScene = allScenes[randomIndex];
 
     answerLetters.innerHTML = "";
 
-    for (let i = 0; i < selectedScene.answer.length; i++) {
+    if (selectedScene.type === "probability") {
 
-        const letterBox = document.createElement("div");
+        sky.style.display = "block";
+        hundredsSky.style.display = "none";
+        trackingBox.style.display = "block";
 
-        letterBox.classList.add("answer-letter");
+        document.querySelector("#scene").classList.remove("countable");
 
-        if (i === 0) {
-            letterBox.textContent = selectedScene.answer[i];
-        }
+        ball.style.top = selectedScene.position + "px";
+        ball.style.backgroundColor = selectedScene.colour;
 
-        answerLetters.appendChild(letterBox);
+        clouds.forEach((cloud, index) => {
+            if (index < selectedScene.cloudCount) {
+                cloud.style.opacity = "1";
+            } else {
+                cloud.style.opacity = "0";
+            }
+        });
+
+    } else if (selectedScene.type === "countable") {
+
+        sky.style.display = "none";
+        hundredsSky.style.display = "block";
+        trackingBox.style.display = "block";
+
+        document.querySelector("#scene").classList.add("countable");
+
+        stars.forEach((star, index) => {
+            if (index < selectedScene.starCount) {
+                star.style.opacity = "1";
+            } else {
+                star.style.opacity = "0";
+            }
+        });
+
     }
+for (let i = 0; i < selectedScene.answer.length; i++) {
+
+    const letter = selectedScene.answer[i];
+
+    if (letter === " ") {
+        const space = document.createElement("div");
+        space.classList.add("answer-space");
+        answerLetters.appendChild(space);
+        continue;
+    }
+
+    const letterBox = document.createElement("div");
+    letterBox.classList.add("answer-letter");
+
+    if (i === 0) {
+        letterBox.textContent = letter;
+    }
+
+    answerLetters.appendChild(letterBox);
+}
 }
 
 
-// Display the letters typed by the student
 function displayAnswer() {
 
-    const slots = answerLetters.children;
+    const slots = answerLetters.querySelectorAll(".answer-letter");
 
     for (let i = 1; i < slots.length; i++) {
         slots[i].textContent = typedAnswer[i - 1] || "";
@@ -110,11 +176,14 @@ function displayAnswer() {
 // Check the answer
 function checkAnswer() {
 
-    if (typedAnswer.length !== selectedScene.answer.length - 1) {
+    const correctAnswer = selectedScene.answer.replaceAll(" ", "");
+    const answerWithoutHint = correctAnswer.slice(1);
+
+    if (typedAnswer.length !== answerWithoutHint.length) {
         return;
     }
 
-    if (typedAnswer === selectedScene.answer.slice(1)) {
+    if (typedAnswer === answerWithoutHint) {
 
         loadingNext = true;
 
@@ -133,7 +202,6 @@ function checkAnswer() {
         }, 1500);
     }
 }
-
 
 // Handle typing
 function typeLetter(letter) {
@@ -170,6 +238,8 @@ function deleteLetter() {
 
 // Physical keyboard
 document.addEventListener("keydown", function(event) {
+
+    console.log("Key pressed:", event.key);
 
     if (/^[a-z]$/i.test(event.key)) {
         typeLetter(event.key);
