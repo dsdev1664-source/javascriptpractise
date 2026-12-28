@@ -39,6 +39,186 @@ body {
     border-radius: 50% 50% 0 0 / 15% 15% 0 0;
 }
 
+#noneof-sky {
+    position: absolute;
+    inset: 0;
+    background-color: rgb(159, 159, 246);
+    z-index: 0;
+    display: none;
+}
+
+#noneof-ground {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 80%;
+    background-color: white;
+    border-radius: 50% 50% 0 0 / 5% 5% 0 0;
+}
+
+#penguin-container {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.penguin {
+    position: absolute;
+    width: 33px;
+    height: 49px;
+    background-color: #20252B;
+    border-radius: 50% 50% 45% 45%;
+    transform: scale(1.7);
+    transform-origin: top left;
+}
+
+.belly {
+    position: absolute;
+    width: 23px;
+    height: 32px;
+    background-color: white;
+    border-radius: 50%;
+    bottom: 2px;
+    left: 5px;
+}
+
+.eye {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background-color: white;
+    border-radius: 50%;
+    top: 13px;
+}
+
+.left-eye { left: 9px; }
+.right-eye { right: 9px; }
+
+.beak {
+    position: absolute;
+    top: 18px;
+    left: 14px;
+    width: 0;
+    height: 0;
+    border-left: 2px solid transparent;
+    border-right: 2px solid transparent;
+    border-top: 4px solid orange;
+}
+
+.flipper {
+    position: absolute;
+    width: 8px;
+    height: 22px;
+    background-color: #20252B;
+    border-radius: 50%;
+    top: 22px;
+    z-index: -1;
+}
+
+.left.flipper {
+    left: -4px;
+    transform: rotate(25deg);
+}
+
+.right.flipper {
+    right: -4px;
+    transform: rotate(-25deg);
+}
+
+.foot {
+    position: absolute;
+    width: 10px;
+    height: 4px;
+    background-color: orange;
+    border-radius: 50%;
+    bottom: -2px;
+}
+
+.left-foot { left: 4px; }
+.right-foot { right: 4px; }
+
+.hat {
+    position: absolute;
+    width: 17px;
+    height: 10px;
+    background: crimson;
+    border-radius: 9px 9px 3px 3px;
+    top: 0;
+    left: 8px;
+}
+
+.hat::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 4px;
+    background: crimson;
+    border-radius: 4px;
+    bottom: -2px;
+    left: -1.5px;
+}
+
+.scarf {
+    position: absolute;
+    width: 27px;
+    height: 6px;
+    background: dodgerblue;
+    border-radius: 3px;
+    left: 3px;
+    top: 22px;
+}
+
+.scarf::after {
+    content: "";
+    position: absolute;
+    width: 6px;
+    height: 12px;
+    background: dodgerblue;
+    border-radius: 2px;
+    left: 17px;
+    top: 4px;
+    transform: rotate(-10deg);
+}
+
+.hat, .scarf {
+    opacity: 0;
+    transform: scale(1);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.penguin.dressed .hat,
+.penguin.dressed .scarf {
+    opacity: 1;
+    transform: scale(1.4);
+}
+
+/* Row 1 */
+.penguin:nth-child(1)  { left: 150px; top: 36px; }
+.penguin:nth-child(2)  { left: 240px; top: 40px; }
+.penguin:nth-child(3)  { left: 330px; top: 37px; }
+.penguin:nth-child(4)  { left: 420px; top: 41px; }
+.penguin:nth-child(5)  { left: 510px; top: 38px; }
+
+/* Row 2 */
+.penguin:nth-child(6)  { left: 150px; top: 136px; }
+.penguin:nth-child(7)  { left: 240px; top: 140px; }
+.penguin:nth-child(8)  { left: 330px; top: 137px; }
+.penguin:nth-child(9)  { left: 420px; top: 141px; }
+.penguin:nth-child(10) { left: 510px; top: 138px; }
+
+/* Row 3 */
+.penguin:nth-child(11) { left: 150px; top: 235px; }
+.penguin:nth-child(12) { left: 240px; top: 238px; }
+.penguin:nth-child(13) { left: 330px; top: 234px; }
+.penguin:nth-child(14) { left: 420px; top: 237px; }
+.penguin:nth-child(15) { left: 510px; top: 238px; }
+
+
 #keyboard button {
     touch-action: manipulation;
     cursor: pointer;
@@ -64,7 +244,6 @@ background-color: grey;
 position: relative;
 left: 35px;
 top: 30px;
-
 
 
   background: linear-gradient(

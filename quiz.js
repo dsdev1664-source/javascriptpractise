@@ -13,6 +13,10 @@ const trackingBox = document.querySelector(".tracking-box");
 
 const stars = [];
 
+const noneOfSky = document.querySelector("#noneof-sky");
+const penguinContainer = document.querySelector("#penguin-container");
+const firstPenguin = document.querySelector(".penguin");
+
 for (let i = 0; i < 150; i++) {
 
     const star = document.createElement("div");
@@ -25,6 +29,17 @@ for (let i = 0; i < 150; i++) {
     starContainer.appendChild(star);
     stars.push(star);
 }
+
+// Create 15 penguins
+for (let i = 1; i < 15; i++) {
+    const penguin = firstPenguin.cloneNode(true);
+    penguinContainer.appendChild(penguin);
+}
+
+const penguins = document.querySelectorAll(".penguin");
+
+// Shuffle the penguins
+const shuffledPenguins = [...penguins].sort(() => Math.random() - 0.5);
 
 const countableScenes = [
     { answer: "few", starCount: 2 },
@@ -82,15 +97,38 @@ const probabilityScenes = [
     }
 ];
 
+const noneOfScenes = [
+    { answer: "none of", penguinCount: 0, position: 297, colour: "rgb(88, 0, 165)" },
+    { answer: "some", penguinCount: 4, position: 223, colour: "dodgerblue" },
+    { answer: "a lot of", penguinCount: 9, position: 162, colour: "yellowgreen" },
+    { answer: "most of", penguinCount: 12, position: 112, colour: "yellow" },
+    { answer: "all", penguinCount: 15, position: 20, colour: "rgba(255, 0, 0, 0.904)" }
+];
+
 const allScenes = [
     ...probabilityScenes.map(scene => ({ ...scene, type: "probability" })),
-    ...countableScenes.map(scene => ({ ...scene, type: "countable" }))
+    ...countableScenes.map(scene => ({ ...scene, type: "countable" })),
+    ...noneOfScenes.map(scene => ({ ...scene, type: "noneof" }))
 ];
 
 let selectedScene;
 let typedAnswer = "";
 let wrongTimer;
 let loadingNext = false;
+
+function dressPenguins(number) {
+
+    shuffledPenguins.forEach((penguin, index) => {
+
+        if (index < number) {
+            penguin.classList.add("dressed");
+        } else {
+            penguin.classList.remove("dressed");
+        }
+
+    });
+
+}
 
 
 function loadScene() {
@@ -101,6 +139,8 @@ function loadScene() {
 
     const randomIndex = Math.floor(Math.random() * allScenes.length);
     selectedScene = allScenes[randomIndex];
+
+    noneOfSky.style.display = "none";
 
     answerLetters.innerHTML = "";
 
@@ -139,7 +179,26 @@ function loadScene() {
             }
         });
 
+        
+
     }
+
+    else if (selectedScene.type === "noneof") {
+
+    sky.style.display = "none";
+    hundredsSky.style.display = "none";
+    noneOfSky.style.display = "block";
+
+    trackingBox.style.display = "block";
+
+    document.querySelector("#scene").classList.remove("countable");
+
+    ball.style.top = selectedScene.position + "px";
+    ball.style.backgroundColor = selectedScene.colour;
+
+    dressPenguins(selectedScene.penguinCount);
+}
+
 for (let i = 0; i < selectedScene.answer.length; i++) {
 
     const letter = selectedScene.answer[i];
