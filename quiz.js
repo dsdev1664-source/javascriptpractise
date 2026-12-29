@@ -42,13 +42,13 @@ const penguins = document.querySelectorAll(".penguin");
 const shuffledPenguins = [...penguins].sort(() => Math.random() - 0.5);
 
 const countableScenes = [
-    { answer: "few", starCount: 2 },
-    { answer: "a couple of", starCount: 2 },
-    { answer: "a few", starCount: 5 },
-    { answer: "several", starCount: 12 },
-    { answer: "various", starCount: 25 },
-    { answer: "many", starCount: 60 },
-    { answer: "hundreds of", starCount: 150 }
+    { answer: "few", colour: "rgb(88, 0, 165)", position: 297, starCount: 2 },
+    { answer: "a couple of", colour: "rgb(71, 157, 255)", position: 240, starCount: 2 },
+    { answer: "a few", colour: "dodgerblue", position: 223, starCount: 5 },
+    { answer: "several", colour: "yellowgreen", position: 185, starCount: 12 },
+    { answer: "various", colour: "yellow", position: 145, starCount: 25 },
+    { answer: "many", colour: "orangered", position: 31, starCount: 60 },
+    { answer: "hundreds of", colour: "rgba(255, 0, 0, 0.904)", position: 20, starCount: 150 }
 ];
 
 const probabilityScenes = [
@@ -150,7 +150,7 @@ function loadScene() {
         hundredsSky.style.display = "none";
         trackingBox.style.display = "block";
 
-        document.querySelector("#scene").classList.remove("countable");
+        document.querySelector("#scene").classList.remove("countable", "noneof");
 
         ball.style.top = selectedScene.position + "px";
         ball.style.backgroundColor = selectedScene.colour;
@@ -169,7 +169,15 @@ function loadScene() {
         hundredsSky.style.display = "block";
         trackingBox.style.display = "block";
 
+        ball.style.top = selectedScene.position + "px";
+        ball.style.backgroundColor = selectedScene.colour;
+
+        dressPenguins(selectedScene.penguinCount);
+
+        
+
         document.querySelector("#scene").classList.add("countable");
+        document.querySelector("#scene").classList.remove("noneof");
 
         stars.forEach((star, index) => {
             if (index < selectedScene.starCount) {
@@ -192,6 +200,8 @@ function loadScene() {
     trackingBox.style.display = "block";
 
     document.querySelector("#scene").classList.remove("countable");
+    document.querySelector("#scene").classList.remove("countable");
+document.querySelector("#scene").classList.add("noneof");
 
     ball.style.top = selectedScene.position + "px";
     ball.style.backgroundColor = selectedScene.colour;

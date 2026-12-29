@@ -39,6 +39,9 @@ body {
     border-radius: 50% 50% 0 0 / 15% 15% 0 0;
 }
 
+#scene.noneof #quiz-container {
+    transform: translateY(40px);
+}
 #noneof-sky {
     position: absolute;
     inset: 0;
@@ -61,8 +64,8 @@ body {
     position: absolute;
     width: 100%;
     height: 100%;
-    top: 0;
-    left: 0;
+    top: -10px;
+    left: 170px;
     pointer-events: none;
     z-index: 1;
 }
@@ -148,7 +151,7 @@ body {
     height: 10px;
     background: crimson;
     border-radius: 9px 9px 3px 3px;
-    top: 0;
+    top: -5px;
     left: 8px;
 }
 
