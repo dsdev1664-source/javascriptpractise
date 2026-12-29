@@ -2,8 +2,15 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    font-family: "Comic Relief", sans-serif;
 
 
+}
+
+
+
+#keyboard.incorrect {
+    background-color: red;
 }
 
 #hundreds-sky {
@@ -293,7 +300,7 @@ top: 30px;
 #keyboard {
     display: grid;
     gap: 4px;
-    background-color: aqua;
+    
     position: absolute;
     height: 120px;
     bottom: 0px;

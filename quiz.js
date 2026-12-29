@@ -17,6 +17,8 @@ const noneOfSky = document.querySelector("#noneof-sky");
 const penguinContainer = document.querySelector("#penguin-container");
 const firstPenguin = document.querySelector(".penguin");
 
+let sceneTimer;
+
 for (let i = 0; i < 150; i++) {
 
     const star = document.createElement("div");
@@ -116,6 +118,8 @@ let typedAnswer = "";
 let wrongTimer;
 let loadingNext = false;
 
+let nextSceneTimer;
+
 function dressPenguins(number) {
 
     shuffledPenguins.forEach((penguin, index) => {
@@ -132,13 +136,32 @@ function dressPenguins(number) {
 
 
 function loadScene() {
+    clearTimeout(sceneTimer);
     clearTimeout(wrongTimer);
+    clearTimeout(nextSceneTimer);
+    
+
+    answerLetters.classList.remove("incorrect");
+    keyboard.classList.remove("incorrect");
 
     typedAnswer = "";
     loadingNext = false;
 
     const randomIndex = Math.floor(Math.random() * allScenes.length);
     selectedScene = allScenes[randomIndex];
+
+    sceneTimer = setTimeout(function() {
+
+    keyboard.classList.add("incorrect");
+    answerLetters.classList.add("incorrect");
+
+    loadingNext = true;
+
+    nextSceneTimer = setTimeout(function() {
+        loadScene();
+    }, 400);
+
+}, 10000);
 
     noneOfSky.style.display = "none";
 
@@ -231,9 +254,7 @@ for (let i = 0; i < selectedScene.answer.length; i++) {
 }
 }
 
-
 function displayAnswer() {
-
     const slots = answerLetters.querySelectorAll(".answer-letter");
 
     for (let i = 1; i < slots.length; i++) {
@@ -242,7 +263,7 @@ function displayAnswer() {
 }
 
 
-// Check the answer
+
 function checkAnswer() {
 
     const correctAnswer = selectedScene.answer.replaceAll(" ", "");
@@ -254,6 +275,9 @@ function checkAnswer() {
 
     if (typedAnswer === answerWithoutHint) {
 
+        clearTimeout(sceneTimer);
+        clearTimeout(wrongTimer);
+
         loadingNext = true;
 
         setTimeout(function() {
@@ -262,25 +286,31 @@ function checkAnswer() {
 
     } else {
 
-        answerLetters.classList.add("incorrect");
+        clearTimeout(sceneTimer);
+        clearTimeout(wrongTimer);
 
         wrongTimer = setTimeout(function() {
-            typedAnswer = "";
-            answerLetters.classList.remove("incorrect");
-            displayAnswer();
+
+            answerLetters.classList.add("incorrect");
+            keyboard.classList.add("incorrect");
+
+            loadingNext = true;
+
+            nextSceneTimer = setTimeout(function() {
+                loadScene();
+            }, 400);
+
         }, 1500);
     }
 }
 
-// Handle typing
 function typeLetter(letter) {
 
     if (loadingNext) return;
 
-    clearTimeout(wrongTimer);
-    answerLetters.classList.remove("incorrect");
+    const correctAnswer = selectedScene.answer.replaceAll(" ", "");
 
-    if (typedAnswer.length < selectedScene.answer.length - 1) {
+    if (typedAnswer.length < correctAnswer.length - 1) {
 
         typedAnswer += letter.toLowerCase();
 
@@ -297,7 +327,9 @@ function deleteLetter() {
     if (loadingNext) return;
 
     clearTimeout(wrongTimer);
+
     answerLetters.classList.remove("incorrect");
+    keyboard.classList.remove("incorrect");
 
     typedAnswer = typedAnswer.slice(0, -1);
 
